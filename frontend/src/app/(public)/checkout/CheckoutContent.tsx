@@ -265,6 +265,7 @@ export default function CheckoutContent() {
   let sellerLng = 112.6214;
   const firstPeternakProfile =
     cartItems[0]?.product?.peternak_profile ??
+    //eslint-disable-next-line @typescript-eslint/no-explicit-any
     (cartItems[0]?.product as any)?.peternakProfile ??
     cartItems[0]?.product?.peternak?.peternak_profile;
   if (firstPeternakProfile?.lat && firstPeternakProfile?.lng) {

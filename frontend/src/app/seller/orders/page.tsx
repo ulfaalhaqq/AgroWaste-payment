@@ -174,19 +174,20 @@ function OrdersContent() {
       ? orders.filter((o) => o.status === statusFilter)
       : orders;
 
-    // Filter pencarian: nomor pesanan atau nama produk
+    // Filter pencarian: nomor pesanan atau nama produk (semua item)
     const q = search.trim().toLowerCase();
     if (q) {
       result = result.filter((o) => {
         const orderNo = (
           o.order_number ?? o.id.slice(0, 8)
         ).toLowerCase();
-        const productName = (
-          o.items?.[0]?.product?.name ??
-          o.product?.name ??
-          ""
-        ).toLowerCase();
-        return orderNo.includes(q) || productName.includes(q);
+        const matchesProduct =
+          (o.product?.name ?? "").toLowerCase().includes(q) ||
+          (o.items?.some((item) =>
+            (item.product?.name ?? "").toLowerCase().includes(q),
+          ) ??
+            false);
+        return orderNo.includes(q) || matchesProduct;
       });
     }
 
