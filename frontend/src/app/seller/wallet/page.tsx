@@ -139,12 +139,12 @@ export default function SellerWalletPage() {
     1,
     Math.ceil(filteredWithdrawals.length / PAGE_SIZE),
   );
+  const safePage = Math.min(currentPage, totalPages);
 
   const paginatedWithdrawals = useMemo(() => {
-    const safePage = Math.min(currentPage, totalPages);
     const start = (safePage - 1) * PAGE_SIZE;
     return filteredWithdrawals.slice(start, start + PAGE_SIZE);
-  }, [filteredWithdrawals, currentPage, totalPages]);
+  }, [filteredWithdrawals, safePage]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -429,17 +429,18 @@ export default function SellerWalletPage() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
                   <tr>
+                    <th className="pl-5 pr-3 py-3 w-14 text-center">No</th>
                     <th className="px-5 py-3">Tanggal</th>
                     <th className="px-5 py-3">Nominal</th>
                     <th className="px-5 py-3">Rekening Tujuan</th>
-                    <th className="px-5 py-3 text-right">Status</th>
+                    <th className="px-5 py-3 text-center">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-seller-hairline bg-white">
                   {loading && (
                     <tr>
                       <td
-                        colSpan={4}
+                        colSpan={5}
                         className="px-5 py-8 text-center text-seller-textsecondary text-xs animate-pulse"
                       >
                         Memuat riwayat...
@@ -448,7 +449,7 @@ export default function SellerWalletPage() {
                   )}
                   {!loading && withdrawals.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="px-5 py-10 text-center">
+                      <td colSpan={5} className="px-5 py-10 text-center">
                         <p className="text-sm font-bold text-seller-textprimary">
                           Belum ada penarikan
                         </p>
@@ -463,7 +464,7 @@ export default function SellerWalletPage() {
                     withdrawals.length > 0 &&
                     paginatedWithdrawals.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="px-5 py-10 text-center">
+                        <td colSpan={5} className="px-5 py-10 text-center">
                           <p className="text-sm font-bold text-seller-textprimary">
                             Tidak ada transaksi yang cocok
                           </p>
@@ -474,13 +475,17 @@ export default function SellerWalletPage() {
                       </tr>
                     )}
                   {!loading &&
-                    paginatedWithdrawals.map((w) => {
+                    paginatedWithdrawals.map((w, index) => {
+                      const rowNumber = (safePage - 1) * PAGE_SIZE + index + 1;
                       const { label, cls } = withdrawalStatusInfo(w.status);
                       return (
                         <tr
                           key={w.id}
                           className="hover:bg-seller-warmbg/30 transition-colors align-top"
                         >
+                          <td className="pl-5 pr-3 py-4 text-xs font-bold text-seller-textsecondary font-tabular text-center whitespace-nowrap">
+                            {rowNumber}
+                          </td>
                           <td className="px-5 py-4 text-xs text-seller-textsecondary whitespace-nowrap">
                             {formatDate(w.created_at)}
                           </td>
@@ -506,17 +511,19 @@ export default function SellerWalletPage() {
                               {w.bank_account_number} a.n. {w.bank_account_name}
                             </div>
                           </td>
-                          <td className="px-5 py-4 text-right">
-                            <span
-                              className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider ${cls}`}
-                            >
-                              {label}
-                            </span>
-                            {w.status === "ditolak" && w.admin_note && (
-                              <p className="text-[10px] text-red-600 mt-1 max-w-[200px] ml-auto whitespace-normal">
-                                {w.admin_note}
-                              </p>
-                            )}
+                          <td className="px-5 py-4 text-center align-middle">
+                            <div className="inline-flex flex-col items-center gap-1.5">
+                              <span
+                                className={`inline-block min-w-[88px] text-center px-3 py-1 rounded-full text-[10px] font-bold tracking-wider ${cls}`}
+                              >
+                                {label}
+                              </span>
+                              {w.status === "ditolak" && w.admin_note && (
+                                <p className="text-[11px] text-red-600 leading-snug max-w-[200px] whitespace-normal text-center">
+                                  {w.admin_note}
+                                </p>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -528,9 +535,9 @@ export default function SellerWalletPage() {
             {!loading && filteredWithdrawals.length > PAGE_SIZE && (
               <div className="px-5 py-3.5 border-t border-seller-hairline bg-[#F9F8F6] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-seller-textsecondary">
                 <span className="font-tabular">
-                  Menampilkan {(currentPage - 1) * PAGE_SIZE + 1}–
+                  Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–
                   {Math.min(
-                    currentPage * PAGE_SIZE,
+                    safePage * PAGE_SIZE,
                     filteredWithdrawals.length,
                   )}{" "}
                   dari {filteredWithdrawals.length} transaksi
@@ -545,7 +552,7 @@ export default function SellerWalletPage() {
                     Sebelumnya
                   </button>
                   <span className="px-2 font-bold text-seller-textprimary font-tabular">
-                    {currentPage} / {totalPages}
+                    {safePage} / {totalPages}
                   </span>
                   <button
                     type="button"

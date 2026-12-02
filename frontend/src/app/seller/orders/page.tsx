@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { apiFetch, getProductImageUrl } from "@/lib/api";
 
+const ORDERS_PER_PAGE = 10;
+
 interface OrderItem {
   quantity_kg: string | number;
   price_per_kg: string | number;
@@ -112,7 +114,11 @@ function paymentMethodLabel(metode?: string) {
 function getOngkirPaymentInfo(order: Order) {
   const isCod = order.metode_pembayaran === "cod";
 
-  let proof: { isOngkirPaid?: boolean; fotoPickup?: string; fotoDelivery?: string } | null = null;
+  let proof: {
+    isOngkirPaid?: boolean;
+    fotoPickup?: string;
+    fotoDelivery?: string;
+  } | null = null;
   try {
     const saved = localStorage.getItem("agrowaste_shipment_proofs");
     if (saved) {
@@ -152,9 +158,10 @@ function OrdersContent() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // ---- Pencarian & Pengurutan ----
+  // ---- Pencarian, Pengurutan & Paginasi ----
   const [search, setSearch] = useState("");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const fetchOrders = () => {
     setLoading(true);
@@ -182,9 +189,7 @@ function OrdersContent() {
     const q = search.trim().toLowerCase();
     if (q) {
       result = result.filter((o) => {
-        const orderNo = (
-          o.order_number ?? o.id.slice(0, 8)
-        ).toLowerCase();
+        const orderNo = (o.order_number ?? o.id.slice(0, 8)).toLowerCase();
         const matchesProduct =
           (o.product?.name ?? "").toLowerCase().includes(q) ||
           (o.items?.some((item) =>
@@ -204,6 +209,18 @@ function OrdersContent() {
 
     return result;
   }, [orders, activeTab, search, sortOrder]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, search, sortOrder, orders.length]);
+
+  const totalPages = Math.max(1, Math.ceil(visible.length / ORDERS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (safePage - 1) * ORDERS_PER_PAGE;
+    return visible.slice(start, start + ORDERS_PER_PAGE);
+  }, [visible, safePage]);
 
   const handleProcess = async (
     order: Order,
@@ -347,19 +364,20 @@ function OrdersContent() {
                       </button>
                     </div>
                   )}
-                  {order.status === "dikonfirmasi" && order.metode_pengiriman === "logistik" && (
-                    <div className="flex gap-3">
-                      <button
-                        onClick={() => handleUpdateStatus(order, "dikirim")}
-                        disabled={processingId === order.id}
-                        className="px-4 py-2 bg-seller-primary text-white rounded-xl text-sm font-bold hover:bg-seller-primary-hover transition-colors disabled:opacity-60"
-                      >
-                        {processingId === order.id
-                          ? "Memproses..."
-                          : "Kirim Barang"}
-                      </button>
-                    </div>
-                  )}
+                  {order.status === "dikonfirmasi" &&
+                    order.metode_pengiriman === "logistik" && (
+                      <div className="flex gap-3">
+                        <button
+                          onClick={() => handleUpdateStatus(order, "dikirim")}
+                          disabled={processingId === order.id}
+                          className="px-4 py-2 bg-seller-primary text-white rounded-xl text-sm font-bold hover:bg-seller-primary-hover transition-colors disabled:opacity-60"
+                        >
+                          {processingId === order.id
+                            ? "Memproses..."
+                            : "Kirim Barang"}
+                        </button>
+                      </div>
+                    )}
                 </div>
 
                 {actionError && (
@@ -857,6 +875,7 @@ function OrdersContent() {
             <table className="w-full text-left text-sm whitespace-nowrap">
               <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
                 <tr>
+                  <th className="pl-6 pr-3 py-4 w-16 text-center">No</th>
                   <th className="px-6 py-4">Detail Pesanan</th>
                   <th className="px-6 py-4">Pendapatan Produk</th>
                   <th className="px-6 py-4">Pembayaran</th>
@@ -868,7 +887,7 @@ function OrdersContent() {
                 {loading && (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="px-6 py-8 text-center text-seller-textsecondary text-xs animate-pulse"
                     >
                       Memuat pesanan...
@@ -878,7 +897,7 @@ function OrdersContent() {
                 {!loading && visible.length === 0 && (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="px-6 py-8 text-center text-seller-textsecondary text-xs"
                     >
                       {search
@@ -888,7 +907,8 @@ function OrdersContent() {
                   </tr>
                 )}
                 {!loading &&
-                  visible.map((order) => {
+                  paginatedOrders.map((order, index) => {
+                    const rowNumber = (safePage - 1) * ORDERS_PER_PAGE + index + 1;
                     const { label, cls } = statusBadge(order.status);
                     const orderId =
                       order.order_number ?? order.id.slice(0, 8).toUpperCase();
@@ -914,6 +934,9 @@ function OrdersContent() {
                         key={order.id}
                         className="hover:bg-seller-warmbg/30 transition-colors"
                       >
+                        <td className="pl-6 pr-3 py-4 text-xs font-bold text-seller-textsecondary font-tabular text-center">
+                          {rowNumber}
+                        </td>
                         <td className="px-6 py-4">
                           <div className="font-bold text-seller-semgreen text-xs mb-1">
                             #{orderId}
@@ -972,8 +995,8 @@ function OrdersContent() {
                                 </button>
                               </>
                             )}
-                            {order.status === "dikonfirmasi" && (
-                              order.metode_pengiriman === "logistik" ? (
+                            {order.status === "dikonfirmasi" &&
+                              (order.metode_pengiriman === "logistik" ? (
                                 <button
                                   onClick={() =>
                                     handleUpdateStatus(order, "dikirim")
@@ -987,8 +1010,7 @@ function OrdersContent() {
                                 <span className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg text-xs font-bold">
                                   Ambil Sendiri (Pickup)
                                 </span>
-                              )
-                            )}
+                              ))}
                           </div>
                         </td>
                       </tr>
@@ -998,10 +1020,41 @@ function OrdersContent() {
             </table>
           </div>
 
-          <div className="p-4 border-t border-seller-hairline flex items-center justify-between text-xs text-seller-textsecondary bg-[#F9F8F6]">
-            <span>
-              Menampilkan {visible.length} dari {orders.length} pesanan
+          <div className="p-4 border-t border-seller-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-seller-textsecondary bg-[#F9F8F6]">
+            <span className="font-tabular">
+              {visible.length === 0
+                ? `Menampilkan 0 dari ${orders.length} pesanan`
+                : `Menampilkan ${(safePage - 1) * ORDERS_PER_PAGE + 1}–${Math.min(
+                    safePage * ORDERS_PER_PAGE,
+                    visible.length,
+                  )} dari ${visible.length} pesanan (total ${orders.length})`}
             </span>
+
+            {!loading && visible.length > ORDERS_PER_PAGE && (
+              <div className="flex items-center gap-2 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage <= 1}
+                  className="px-3 py-1.5 rounded-lg bg-seller-surfacewhite border border-seller-hairline font-bold text-seller-textprimary hover:bg-seller-warmbg transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                  Sebelumnya
+                </button>
+                <span className="px-2 font-bold text-seller-textprimary font-tabular">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
+                  disabled={safePage >= totalPages}
+                  className="px-3 py-1.5 rounded-lg bg-seller-surfacewhite border border-seller-hairline font-bold text-seller-textprimary hover:bg-seller-warmbg transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                  Berikutnya
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
