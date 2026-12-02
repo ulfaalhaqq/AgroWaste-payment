@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { saveAuth, getToken } from "@/lib/auth";
 import TwoFactorModal from "@/components/common/TwoFactorModal";
@@ -32,7 +33,9 @@ export default function SettingsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("profil");
+  const [activeTab, setActiveTab] = useState<"profil" | "lokasi" | "keamanan">(
+    "profil",
+  );
   const [is2FAEnabled, setIs2FAEnabled] = useState(false);
   const [is2FAModalOpen, setIs2FAModalOpen] = useState(false);
 
@@ -61,6 +64,9 @@ export default function SettingsPage() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordSubmitting, setPasswordSubmitting] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
@@ -245,8 +251,6 @@ export default function SettingsPage() {
     }
   };
 
-  // Terpisah dari handleSave (form utama) karena field password
-  // tidak boleh ikut ter-submit saat menyimpan profil, dan sebaliknya.
   const handleSavePassword = async () => {
     setPasswordError(null);
     setPasswordSuccess(null);
@@ -342,185 +346,189 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-8 animate-pulse pb-10">
-        <div className="h-8 w-48 bg-[#EAE6E1] rounded mb-6"></div>
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          <div className="lg:col-span-1 space-y-4">
-            <div className="h-10 bg-[#EAE6E1] rounded-xl"></div>
-            <div className="h-10 bg-[#EAE6E1] rounded-xl"></div>
-          </div>
-          <div className="lg:col-span-3 space-y-6">
-            <div className="h-64 bg-[#EAE6E1] rounded-2xl"></div>
-            <div className="h-64 bg-[#EAE6E1] rounded-2xl"></div>
-          </div>
-        </div>
+      <div className="space-y-6 animate-pulse pb-10">
+        <div className="h-8 w-56 bg-[#EAE6E1] rounded"></div>
+        <div className="h-11 w-full max-w-lg bg-[#EAE6E1] rounded-full"></div>
+        <div className="h-72 bg-[#EAE6E1] rounded-2xl"></div>
       </div>
     );
   }
 
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(farmName || ownerName)}&background=3F4F44&color=fff&rounded=true`;
 
+  const tabs: Array<{ key: "profil" | "lokasi" | "keamanan"; label: string }> =
+    [
+      { key: "profil", label: "Profil Peternakan" },
+      { key: "lokasi", label: "Lokasi & Kontak" },
+      { key: "keamanan", label: "Keamanan & 2FA" },
+    ];
+
   return (
     <>
-      <div className="space-y-6 animate-fade-in pb-10">
-        <h2 className="text-3xl font-bold tracking-tight text-seller-textprimary mb-6">
-          Pengaturan Akun Saya
-        </h2>
-        <p className="text-seller-textsecondary mb-8">
-          Perbarui informasi profil peternakan dan kontak Anda.
-        </p>
+      <div className="space-y-5 animate-fade-in pb-10">
+        {/* Header Halaman */}
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-seller-textprimary">
+            Pengaturan Akun Saya
+          </h2>
+          <p className="text-xs sm:text-sm text-seller-textsecondary mt-1">
+            Perbarui informasi profil peternakan, lokasi, dan keamanan akun
+            Anda.
+          </p>
+        </div>
 
         {errorMsg && (
-          <div className="p-4 bg-red-50 text-red-700 border border-red-200 rounded-xl mb-6">
+          <div className="px-4 py-3 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs sm:text-sm font-medium">
             {errorMsg}
           </div>
         )}
 
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Bagian Kiri: Tab Navigasi */}
-          <div className="w-full lg:w-64 shrink-0">
-            <div className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden sticky top-8">
-              {["profil", "lokasi", "keamanan"].map((tab) => (
+        {/* Tab Navigasi Horizontal (Model Pill Bar) */}
+        <div className="overflow-x-auto pb-0.5">
+          <div className="inline-flex items-center gap-1 p-1 bg-seller-surfacewhite border border-seller-hairline rounded-full min-w-max">
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
                 <button
-                  key={tab}
+                  key={tab.key}
                   type="button"
-                  className={`w-full text-left px-5 py-4 font-bold text-sm transition-colors ${
-                    activeTab === tab
-                      ? "bg-[#33463B] text-white border-l-4 border-[#5E9B71]"
-                      : "text-seller-textsecondary hover:bg-seller-warmbg"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? "bg-[#33463B] text-white shadow-xs"
+                      : "text-seller-textsecondary hover:text-seller-textprimary hover:bg-seller-warmbg/70"
                   }`}
-                  onClick={() => setActiveTab(tab)}
                 >
-                  {tab === "profil"
-                    ? "Profil Peternakan"
-                    : tab === "lokasi"
-                      ? "Lokasi & Kontak"
-                      : "Keamanan & 2FA"}
+                  {tab.label}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+        </div>
 
-          {/* Bagian Kanan: Form Konten */}
-          <form
-            onSubmit={handleSave}
-            className="flex-1 bg-seller-surfacewhite border border-seller-hairline rounded-2xl p-6 lg:p-8 relative"
-          >
-            {activeTab === "profil" && (
-              <div className="space-y-6 animate-fade-in">
-                <h3 className="text-lg font-bold text-seller-textprimary border-b border-seller-hairline pb-4 mb-6">
+        {/* Form Konten Utama */}
+        <form
+          onSubmit={handleSave}
+          className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl p-5 sm:p-7"
+        >
+          {activeTab === "profil" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="border-b border-seller-hairline pb-3.5">
+                <h3 className="text-base sm:text-lg font-bold text-seller-textprimary">
                   Informasi Dasar
                 </h3>
+              </div>
 
-                <div className="flex items-center gap-6 mb-6">
-                  {/* Avatar lingkaran dengan tombol hapus */}
-                  <div className="relative shrink-0">
-                    <div className="relative group w-20 h-20 rounded-full bg-seller-warmbg border border-seller-hairline overflow-hidden">
-                      <img
-                        src={avatarUrl || fallbackAvatar}
-                        alt="Avatar"
-                        className="w-full h-full object-cover rounded-full"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src =
-                            fallbackAvatar;
-                        }}
-                      />
-                      <label className="absolute inset-0 rounded-full flex flex-col items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                        {avatarUploading ? (
-                          <svg
-                            className="animate-spin w-5 h-5 text-white"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                          >
-                            <circle
-                              className="opacity-25"
-                              cx="12"
-                              cy="12"
-                              r="10"
-                              stroke="currentColor"
-                              strokeWidth="4"
-                            />
-                            <path
-                              className="opacity-75"
-                              fill="currentColor"
-                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                            />
-                          </svg>
-                        ) : (
-                          <svg
-                            className="w-5 h-5 text-white"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-                            />
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                          </svg>
-                        )}
-                        <span className="text-[9px] text-white font-bold mt-1">
-                          {avatarUploading ? "Mengupload..." : "Ganti Foto"}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/jpg,image/gif"
-                          className="hidden"
-                          disabled={avatarUploading}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleAvatarUpload(file);
-                          }}
-                        />
-                      </label>
-                    </div>
-                    {/* Tombol hapus foto */}
-                    {avatarUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setShowDeleteConfirm(true)}
-                        className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-md z-30 transition-colors"
-                        title="Hapus foto profil"
-                      >
+              {/* Baris Atas: Avatar + Ringkasan Identitas */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+                <div className="relative shrink-0 w-fit">
+                  <div className="relative group w-20 h-20 rounded-full bg-seller-warmbg border border-seller-hairline overflow-hidden">
+                    <img
+                      src={avatarUrl || fallbackAvatar}
+                      alt="Avatar"
+                      className="w-full h-full object-cover rounded-full"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src =
+                          fallbackAvatar;
+                      }}
+                    />
+                    <label className="absolute inset-0 rounded-full flex flex-col items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                      {avatarUploading ? (
                         <svg
-                          className="w-3.5 h-3.5"
+                          className="animate-spin w-4 h-4 text-white"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          />
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                          />
+                        </svg>
+                      ) : (
+                        <svg
+                          className="w-4 h-4 text-white"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="2.5"
+                          strokeWidth="2"
                           viewBox="0 0 24 24"
                         >
                           <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
-                            d="M6 18L18 6M6 6l12 12"
+                            d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
                           />
                         </svg>
-                      </button>
-                    )}
+                      )}
+                      <span className="text-[9px] text-white font-bold mt-0.5">
+                        {avatarUploading ? "Upload..." : "Ganti Foto"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/jpg,image/gif"
+                        className="hidden"
+                        disabled={avatarUploading}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleAvatarUpload(file);
+                        }}
+                      />
+                    </label>
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-bold text-seller-textprimary">
-                      {ownerName || "Nama Peternak"}
-                    </p>
-                    <p className="text-xs text-seller-textsecondary mt-0.5">
-                      {farmName || "Nama Peternakan"}
-                    </p>
-                    <p className="text-[10px] text-seller-textsecondary mt-2">
-                      Klik foto untuk mengubah. Format: JPG, PNG, GIF. Maks 2MB.
-                    </p>
-                  </div>
+                  {avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteConfirm(true)}
+                      className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-md z-30 transition-colors cursor-pointer"
+                      title="Hapus foto profil"
+                    >
+                      <svg
+                        className="w-3.5 h-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
+                  )}
                 </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-seller-textprimary">
+                    {ownerName || "Nama Peternak"}
+                  </p>
+                  <p className="text-xs text-seller-textsecondary mt-0.5">
+                    {farmName || "Nama Peternakan"}
+                  </p>
+                  <p className="text-[11px] text-seller-textsecondary mt-1.5">
+                    Klik foto untuk mengubah. Format: JPG, PNG, GIF. Maks 2MB.
+                  </p>
+                </div>
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Grid Kiri-Kanan Sejajar */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+                <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
+                    <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
                       Nama Pemilik *
                     </label>
                     <input
@@ -532,7 +540,7 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
+                    <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
                       Nama Peternakan *
                     </label>
                     <input
@@ -545,119 +553,126 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                    Deskripsi Singkat
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Ceritakan tentang peternakan Anda..."
-                    className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary resize-none"
-                  />
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                      Deskripsi Singkat
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Ceritakan tentang peternakan Anda..."
+                      className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary resize-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                      Nomor Rekening Penjual
+                    </label>
+                    <input
+                      type="text"
+                      value={bankAccount}
+                      onChange={(e) => setBankAccount(e.target.value)}
+                      placeholder="Contoh: BCA 1234567890 a.n. Budi"
+                      className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                    />
+                    <p className="text-[11px] text-seller-textsecondary mt-1">
+                      Digunakan untuk menerima pembayaran manual dari pembeli.
+                    </p>
+                  </div>
                 </div>
+              </div>
+            </div>
+          )}
 
+          {activeTab === "lokasi" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="border-b border-seller-hairline pb-3.5">
+                <h3 className="text-base sm:text-lg font-bold text-seller-textprimary">
+                  Lokasi & Kontak
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                    Nomor Rekening Penjual
+                  <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                    Provinsi *
                   </label>
                   <input
                     type="text"
-                    value={bankAccount}
-                    onChange={(e) => setBankAccount(e.target.value)}
-                    placeholder="Contoh: BCA 1234567890 a.n. Budi"
+                    required
+                    value={provinsi}
+                    onChange={(e) => setProvinsi(e.target.value)}
                     className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary"
                   />
-                  <p className="text-[10px] text-seller-textsecondary mt-1">
-                    Digunakan untuk menerima pembayaran manual dari pembeli.
-                  </p>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                    Kabupaten/Kota *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={kabupaten}
+                    onChange={(e) => setKabupaten(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                    Kecamatan *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={kecamatan}
+                    onChange={(e) => setKecamatan(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                  />
                 </div>
               </div>
-            )}
 
-            {activeTab === "lokasi" && (
-              <div className="space-y-6 animate-fade-in">
-                <h3 className="text-lg font-bold text-seller-textprimary border-b border-seller-hairline pb-4 mb-6">
-                  Lokasi & Kontak
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                      Provinsi *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={provinsi}
-                      onChange={(e) => setProvinsi(e.target.value)}
-                      className="w-full px-4 py-2 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                      Kabupaten/Kota *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={kabupaten}
-                      onChange={(e) => setKabupaten(e.target.value)}
-                      className="w-full px-4 py-2 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                      Kecamatan *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={kecamatan}
-                      onChange={(e) => setKecamatan(e.target.value)}
-                      className="w-full px-4 py-2 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary"
-                    />
-                  </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                    Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary font-tabular focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                  />
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                      Email *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary font-tabular focus:outline-none focus:ring-1 focus:ring-seller-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                      No. Handphone *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary font-tabular focus:outline-none focus:ring-1 focus:ring-seller-primary"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                    No. Handphone *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary font-tabular focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                  />
                 </div>
+              </div>
 
-                <div className="pt-6 border-t border-seller-hairline mt-6">
-                  <h4 className="text-sm font-bold text-seller-textprimary mb-1">
-                    Koordinat Titik Lokasi GIS Peternakan
-                  </h4>
-                  <p className="text-xs text-seller-textsecondary mb-4">
-                    Tentukan titik presisi lokasi peternakan Anda di peta bawah.
-                    Anda dapat menyeret (drag) pin pada peta atau mengeklik
-                    lokasi mana pun untuk mengubah koordinat secara instan.
-                  </p>
-                  <div className="flex justify-end mb-3">
+              <div className="pt-5 border-t border-seller-hairline">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  <div className="lg:col-span-5 space-y-4">
+                    <div>
+                      <h4 className="text-sm font-bold text-seller-textprimary mb-1">
+                        Koordinat Titik Lokasi GIS Peternakan
+                      </h4>
+                      <p className="text-xs text-seller-textsecondary leading-relaxed">
+                        Geser pin pada peta di samping atau klik lokasi mana
+                        pun untuk mengubah koordinat secara instan.
+                      </p>
+                    </div>
+
                     <button
                       type="button"
                       onClick={() => {
@@ -683,7 +698,7 @@ export default function SettingsPage() {
                           { enableHighAccuracy: true },
                         );
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-[#33463B] hover:bg-[#25352c] text-white text-xs font-bold rounded-xl transition-colors"
+                      className="flex items-center justify-center gap-2 px-4 py-2 bg-[#33463B] hover:bg-[#25352c] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
                     >
                       <svg
                         className="w-4 h-4"
@@ -705,33 +720,41 @@ export default function SettingsPage() {
                       </svg>
                       Gunakan Lokasi Saya
                     </button>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-seller-textsecondary mb-1">
+                          Latitude (Lintang)
+                        </label>
+                        <input
+                          type="text"
+                          value={lat}
+                          onChange={(e) => handleLatChange(e.target.value)}
+                          readOnly
+                          className="w-full px-3.5 py-2 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary font-tabular focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-seller-textsecondary mb-1">
+                          Longitude (Bujur)
+                        </label>
+                        <input
+                          type="text"
+                          value={lng}
+                          onChange={(e) => handleLngChange(e.target.value)}
+                          readOnly
+                          className="w-full px-3.5 py-2 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary font-tabular focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-seller-textsecondary">
+                      * Koordinat dibaca mitra kurir untuk merencanakan rute
+                      pengiriman dan penjemputan limbah.
+                    </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                      <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                        Latitude (Lintang)
-                      </label>
-                      <input
-                        type="text"
-                        value={lat}
-                        readOnly
-                        className="w-full px-4 py-2 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary font-tabular focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                        Longitude (Bujur)
-                      </label>
-                      <input
-                        type="text"
-                        value={lng}
-                        readOnly
-                        className="w-full px-4 py-2 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm text-seller-textprimary font-tabular focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                  <div className="w-full h-[300px] rounded-xl overflow-hidden border-2 border-seller-hairline relative">
+                  <div className="lg:col-span-7 w-full h-72 rounded-xl overflow-hidden border border-seller-hairline relative">
                     {leafletLoaded ? (
                       <div id="seller-gis-map" className="w-full h-full z-0" />
                     ) : (
@@ -740,161 +763,227 @@ export default function SettingsPage() {
                       </div>
                     )}
                   </div>
-                  <p className="text-[9px] text-seller-textsecondary mt-2 text-right">
-                    * Koordinat ini akan dibaca secara real-time oleh mitra
-                    kurir untuk merencanakan rute pengiriman dan penjemputan
-                    limbah.
-                  </p>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {activeTab === "keamanan" && (
-              <div className="space-y-6 animate-fade-in">
-                <h3 className="text-lg font-bold text-seller-textprimary border-b border-seller-hairline pb-4 mb-6">
+          {activeTab === "keamanan" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="border-b border-seller-hairline pb-3.5">
+                <h3 className="text-base sm:text-lg font-bold text-seller-textprimary">
                   Ubah Kata Sandi
                 </h3>
+              </div>
 
-                {passwordError && (
-                  <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 font-semibold">
-                    {passwordError}
-                  </div>
-                )}
-                {passwordSuccess && (
-                  <div className="px-4 py-3 bg-seller-primary-light border border-seller-primary/20 rounded-lg text-xs text-seller-primary font-semibold">
-                    {passwordSuccess}
-                  </div>
-                )}
+              {passwordError && (
+                <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold">
+                  {passwordError}
+                </div>
+              )}
+              {passwordSuccess && (
+                <div className="px-4 py-3 bg-seller-primary-light border border-seller-primary/20 rounded-xl text-xs text-seller-primary font-semibold">
+                  {passwordSuccess}
+                </div>
+              )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                      Kata Sandi Sekarang
-                    </label>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                    Kata Sandi Sekarang
+                  </label>
+                  <div className="relative">
                     <input
-                      type="password"
+                      type={showCurrentPassword ? "text" : "password"}
+                      autoComplete="new-password"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#5E9B71] text-seller-textprimary"
+                      className="w-full pl-3.5 pr-10 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#5E9B71] text-seller-textprimary [&::-ms-reveal]:hidden [&::-ms-clear]:hidden"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPassword((prev) => !prev)}
+                      aria-label={
+                        showCurrentPassword
+                          ? "Sembunyikan kata sandi sekarang"
+                          : "Tampilkan kata sandi sekarang"
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-seller-textsecondary hover:text-seller-textprimary transition-colors cursor-pointer"
+                    >
+                      {showCurrentPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                      Kata Sandi Baru
-                    </label>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                    Kata Sandi Baru
+                  </label>
+                  <div className="relative">
                     <input
-                      type="password"
+                      type={showNewPassword ? "text" : "password"}
+                      autoComplete="new-password"
                       minLength={8}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#5E9B71] text-seller-textprimary"
+                      className="w-full pl-3.5 pr-10 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#5E9B71] text-seller-textprimary [&::-ms-reveal]:hidden [&::-ms-clear]:hidden"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      aria-label={
+                        showNewPassword
+                          ? "Sembunyikan kata sandi baru"
+                          : "Tampilkan kata sandi baru"
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-seller-textsecondary hover:text-seller-textprimary transition-colors cursor-pointer"
+                    >
+                      {showNewPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-seller-textsecondary mb-1">
-                      Ulangi Sandi Baru
-                    </label>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-seller-textsecondary mb-1.5">
+                    Ulangi Sandi Baru
+                  </label>
+                  <div className="relative">
                     <input
-                      type="password"
+                      type={showConfirmPassword ? "text" : "password"}
+                      autoComplete="new-password"
                       minLength={8}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#5E9B71] text-seller-textprimary"
+                      className="w-full pl-3.5 pr-10 py-2.5 bg-seller-warmbg border border-seller-hairline rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#5E9B71] text-seller-textprimary [&::-ms-reveal]:hidden [&::-ms-clear]:hidden"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={
+                        showConfirmPassword
+                          ? "Sembunyikan konfirmasi kata sandi baru"
+                          : "Tampilkan konfirmasi kata sandi baru"
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-seller-textsecondary hover:text-seller-textprimary transition-colors cursor-pointer"
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
                 </div>
+              </div>
 
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={handleSavePassword}
-                    disabled={passwordSubmitting}
-                    className="px-6 py-2.5 bg-[#33463B] hover:bg-[#25352c] text-white font-bold text-xs rounded-xl shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {passwordSubmitting ? "Menyimpan..." : "Perbarui Sandi"}
-                  </button>
-                </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSavePassword}
+                  disabled={passwordSubmitting}
+                  className="px-5 py-2.5 bg-[#33463B] hover:bg-[#25352c] text-white font-bold text-xs rounded-xl shadow-xs transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {passwordSubmitting ? "Menyimpan..." : "Perbarui Sandi"}
+                </button>
+              </div>
 
-                <div className="pt-6 border-t border-seller-hairline">
-                  <h3 className="text-lg font-bold text-seller-textprimary mb-2 flex items-center justify-between">
-                    <span>Autentikasi Dua Langkah (2FA)</span>
+              <div className="pt-5 border-t border-seller-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <h4 className="text-sm sm:text-base font-bold text-seller-textprimary">
+                      Autentikasi Dua Langkah (2FA)
+                    </h4>
                     <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md font-tabular uppercase tracking-wider ${is2FAEnabled ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md font-tabular uppercase tracking-wider ${
+                        is2FAEnabled
+                          ? "bg-green-100 text-green-700"
+                          : "bg-red-100 text-red-700"
+                      }`}
                     >
                       {is2FAEnabled ? "AKTIF" : "NONAKTIF"}
                     </span>
-                  </h3>
-                  <p className="text-xs text-seller-textsecondary mb-4">
-                    Tambahkan tingkat keamanan tambahan untuk melindungi akun
-                    toko peternakan Anda saat masuk sistem.
+                  </div>
+                  <p className="text-xs text-seller-textsecondary mt-1">
+                    Tambahkan lapisan keamanan ekstra saat masuk ke akun toko
+                    peternakan Anda.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (is2FAEnabled) {
-                        setIs2FAEnabled(false);
-                      } else {
-                        setIs2FAModalOpen(true);
-                      }
-                    }}
-                    className="px-4 py-2 bg-seller-warmbg hover:bg-seller-hairline text-seller-textprimary font-bold text-xs rounded-xl transition-all border border-seller-hairline"
-                  >
-                    {is2FAEnabled
-                      ? "Nonaktifkan 2FA"
-                      : "Aktifkan 2FA (Scan QR)"}
-                  </button>
                 </div>
-              </div>
-            )}
-
-            <TwoFactorModal
-              isOpen={is2FAModalOpen}
-              userEmail={email || "peternak@agrowaste.id"}
-              userName={ownerName || "Peternak AgroWaste"}
-              onClose={() => setIs2FAModalOpen(false)}
-              onSuccess={() => {
-                setIs2FAEnabled(true);
-              }}
-            />
-
-            {activeTab !== "keamanan" && (
-              <div className="mt-8 pt-6 border-t border-seller-hairline flex justify-end">
                 <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-6 py-2.5 bg-[#33463B] text-white rounded-xl text-sm font-bold hover:bg-[#25352c] transition-colors disabled:opacity-60 flex items-center gap-2"
+                  type="button"
+                  onClick={() => {
+                    if (is2FAEnabled) {
+                      setIs2FAEnabled(false);
+                    } else {
+                      setIs2FAModalOpen(true);
+                    }
+                  }}
+                  className="px-4 py-2 bg-seller-warmbg hover:bg-seller-hairline text-seller-textprimary font-bold text-xs rounded-xl transition-all border border-seller-hairline shrink-0 cursor-pointer"
                 >
-                  {submitting && (
-                    <svg
-                      className="w-4 h-4 animate-spin"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                    >
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        strokeWidth="3"
-                        strokeOpacity="0.25"
-                      />
-                      <path
-                        d="M12 2a10 10 0 0 1 10 10"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  )}
-                  {submitting ? "Menyimpan..." : "Simpan Perubahan"}
+                  {is2FAEnabled
+                    ? "Nonaktifkan 2FA"
+                    : "Aktifkan 2FA (Scan QR)"}
                 </button>
               </div>
-            )}
-          </form>
-        </div>
+            </div>
+          )}
+
+          <TwoFactorModal
+            isOpen={is2FAModalOpen}
+            userEmail={email || "peternak@agrowaste.id"}
+            userName={ownerName || "Peternak AgroWaste"}
+            onClose={() => setIs2FAModalOpen(false)}
+            onSuccess={() => {
+              setIs2FAEnabled(true);
+            }}
+          />
+
+          {activeTab !== "keamanan" && (
+            <div className="mt-7 pt-5 border-t border-seller-hairline flex justify-end">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-5 py-2.5 bg-[#33463B] text-white rounded-xl text-xs sm:text-sm font-bold hover:bg-[#25352c] transition-colors disabled:opacity-60 flex items-center gap-2 cursor-pointer"
+              >
+                {submitting && (
+                  <svg
+                    className="w-4 h-4 animate-spin"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      strokeWidth="3"
+                      strokeOpacity="0.25"
+                    />
+                    <path
+                      d="M12 2a10 10 0 0 1 10 10"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                )}
+                {submitting ? "Menyimpan..." : "Simpan Perubahan"}
+              </button>
+            </div>
+          )}
+        </form>
       </div>
+
+      {/* Pop-up Hapus Foto (melayang tanpa latar gelap/blur) */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-seller-surfacewhite w-full max-w-sm rounded-3xl border border-seller-hairline overflow-hidden p-8 text-center space-y-4 animate-fade-in shadow-xl">
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4 pointer-events-none">
+          <div className="bg-seller-surfacewhite w-full max-w-sm rounded-3xl border border-seller-hairline overflow-hidden p-8 text-center space-y-4 animate-fade-in shadow-2xl pointer-events-auto">
             <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg
                 className="w-8 h-8 text-red-500"
@@ -920,14 +1009,16 @@ export default function SettingsPage() {
             </div>
             <div className="flex gap-3 mt-6">
               <button
+                type="button"
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 py-3 bg-seller-warmbg hover:bg-seller-hairline text-seller-textprimary rounded-xl text-sm font-bold transition-colors border border-seller-hairline"
+                className="flex-1 py-3 bg-seller-warmbg hover:bg-seller-hairline text-seller-textprimary rounded-xl text-sm font-bold transition-colors border border-seller-hairline cursor-pointer"
               >
                 Batal
               </button>
               <button
+                type="button"
                 onClick={handleAvatarDelete}
-                className="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm font-bold transition-colors"
+                className="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm font-bold transition-colors cursor-pointer"
               >
                 Ya, Hapus
               </button>
@@ -936,9 +1027,10 @@ export default function SettingsPage() {
         </div>
       )}
 
+      {/* Pop-up Sukses Simpan (melayang tanpa latar gelap/blur) */}
       {isSuccessModalOpen && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-seller-surfacewhite w-full max-w-sm rounded-3xl border border-seller-hairline overflow-hidden p-8 text-center space-y-4 animate-fade-in shadow-xl">
+        <div className="fixed inset-0 flex items-center justify-center z-50 p-4 pointer-events-none">
+          <div className="bg-seller-surfacewhite w-full max-w-sm rounded-3xl border border-seller-hairline overflow-hidden p-8 text-center space-y-4 animate-fade-in shadow-2xl pointer-events-auto">
             <div className="w-16 h-16 bg-seller-primary-light text-seller-primary rounded-full flex items-center justify-center mx-auto mb-4">
               <svg
                 className="w-8 h-8"
@@ -964,8 +1056,9 @@ export default function SettingsPage() {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setIsSuccessModalOpen(false)}
-              className="w-full mt-6 py-3 bg-seller-primary hover:bg-seller-primary-hover text-white rounded-xl text-sm font-bold transition-colors"
+              className="w-full mt-6 py-3 bg-seller-primary hover:bg-seller-primary-hover text-white rounded-xl text-sm font-bold transition-colors cursor-pointer"
             >
               Tutup
             </button>

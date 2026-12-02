@@ -82,15 +82,16 @@ export default function TwoFactorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-gray-100 relative overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none animate-fade-in">
+      <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-gray-200 relative overflow-hidden pointer-events-auto">
         {/* Background Accent */}
         <div className="absolute -right-12 -top-12 w-36 h-36 bg-[#009A44]/10 rounded-full blur-2xl pointer-events-none"></div>
 
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors text-lg"
+          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors text-lg cursor-pointer"
         >
           &times;
         </button>
@@ -148,7 +149,7 @@ export default function TwoFactorModal({
                 <button
                   type="button"
                   onClick={handleCopySecret}
-                  className="px-2.5 py-1 bg-[#009A44]/10 hover:bg-[#009A44]/20 text-[#009A44] font-bold rounded-lg text-[11px] shrink-0 transition-colors"
+                  className="px-2.5 py-1 bg-[#009A44]/10 hover:bg-[#009A44]/20 text-[#009A44] font-bold rounded-lg text-[11px] shrink-0 transition-colors cursor-pointer"
                 >
                   {copied ? "Tersalin! ✓" : "Salin"}
                 </button>
@@ -183,7 +184,7 @@ export default function TwoFactorModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-1/3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors"
+                  className="w-1/3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -191,7 +192,7 @@ export default function TwoFactorModal({
                   type="button"
                   onClick={handleVerify}
                   disabled={verifying || otpCode.length !== 6}
-                  className="w-2/3 py-2.5 bg-[#009A44] hover:bg-[#008239] text-white font-bold text-xs rounded-xl transition-colors shadow-md shadow-[#009A44]/20 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-2/3 py-2.5 bg-[#009A44] hover:bg-[#008239] text-white font-bold text-xs rounded-xl transition-colors shadow-md shadow-[#009A44]/20 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {verifying ? (
                     <span>Memverifikasi...</span>
