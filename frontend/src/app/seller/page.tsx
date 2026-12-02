@@ -157,14 +157,6 @@ function formatRupiah(n: string | number) {
   }).format(Number(n));
 }
 
-function formatDate(d: string) {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(d));
-}
-
 function statusBadge(status: string) {
   switch (status) {
     case "menunggu_pembayaran":
@@ -195,7 +187,6 @@ function getLocalDateKey(dateInput: string | Date): string {
   return `${year}-${month}-${day}`;
 }
 
-// build bars based on timeRange from DB orders (100% DB-truthful)
 function formatShortRupiah(n: number) {
   if (n === 0) return "0";
   if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}M`;
@@ -204,7 +195,6 @@ function formatShortRupiah(n: number) {
   return `${n}`;
 }
 
-// build bars based on timeRange from DB orders (100% DB-truthful)
 function buildChartBars(
   chartData: DashboardStats["chart_data"],
   totalRevInDB: number,
@@ -306,7 +296,6 @@ function buildChartBars(
 
     buckets = monthBuckets.map((m) => ({ label: m.label, value: m.value }));
   } else {
-    // 7 Days
     const days = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"];
     const result: Array<{ label: string; value: number }> = [];
 
@@ -366,8 +355,6 @@ function buildChartBars(
   return { bars, ySteps };
 }
 
-// Fee platform 5% — harus sama persis dengan yang dipotong backend
-// (WalletService) saat pesanan selesai dan dana masuk ke wallet peternak.
 const PLATFORM_FEE_RATE = 0.05;
 
 export default function OverviewPage() {
@@ -439,9 +426,7 @@ export default function OverviewPage() {
         let kg = 0;
         if (o.items && Array.isArray(o.items)) {
           o.items.forEach((item) => {
-            kg += Number(
-              item.quantity_kg || item.berat_kg || 0,
-            );
+            kg += Number(item.quantity_kg || item.berat_kg || 0);
           });
         } else if (o.quantity_kg || o.berat_kg) {
           kg += Number(o.quantity_kg || o.berat_kg || 0);
@@ -678,7 +663,6 @@ export default function OverviewPage() {
               </p>
             </div>
 
-            {/* Custom Timeframe Selector Dropdown */}
             <CustomTimeframeDropdown
               value={timeRange}
               onChange={setTimeRange}
@@ -686,20 +670,15 @@ export default function OverviewPage() {
             />
           </div>
 
-          {/* Full Height Chart Container */}
           <div className="flex-1 flex flex-col justify-between mt-4 relative h-[250px]">
-            {/* Grid & Chart Overlay Area */}
             <div className="relative flex-1 w-full flex h-[210px]">
-              {/* Dedicated Left Y-Axis Labels (Actual Amounts/Counts) */}
               <div className="w-12 shrink-0 flex flex-col justify-between text-[10px] font-bold text-seller-textsecondary font-tabular pb-6 select-none border-r border-seller-hairline/40 pr-2">
                 {ySteps.map((step, idx) => (
                   <span key={idx} className="text-right block">{step}</span>
                 ))}
               </div>
 
-              {/* Grid Lines + Bar Chart Canvas */}
               <div className="relative flex-1 h-full pl-2 pr-2">
-                {/* Horizontal Dashed Grid Lines */}
                 <div className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none pb-6">
                   <div className="border-b border-dashed border-seller-hairline/60 w-full" />
                   <div className="border-b border-dashed border-seller-hairline/60 w-full" />
@@ -708,7 +687,6 @@ export default function OverviewPage() {
                   <div className="border-b border-seller-hairline/80 w-full" />
                 </div>
 
-                {/* Vertical Bar Pillars */}
                 <div className="relative h-full flex items-end justify-between pb-6 pt-2 z-10">
                   {bars.map((bar, i) => {
                     const is12Items = bars.length > 8;
@@ -726,7 +704,6 @@ export default function OverviewPage() {
                             className={`w-full ${maxWClass} bg-gradient-to-t from-[#24332B] to-[#3B5446] rounded-t-xl transition-all duration-300 group/bar hover:from-[#1C2922] hover:to-[#4C6B59] hover:shadow-lg shadow-seller-primary/10 relative cursor-pointer`}
                             style={{ height: `${bar.pct}%` }}
                           >
-                            {/* Tooltip Badge */}
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-[#1E293B] text-white text-[10px] px-2.5 py-1.5 rounded-xl opacity-0 pointer-events-none group-hover/bar:opacity-100 group-hover/bar:-translate-y-1 transition-all duration-200 whitespace-nowrap font-bold shadow-xl z-30 flex flex-col items-center">
                               <span>{formatRupiah(bar.value)}</span>
                               <span className="text-[9px] text-gray-300 font-normal">{bar.label}</span>
@@ -735,7 +712,6 @@ export default function OverviewPage() {
                           </div>
                         ) : (
                           <div className={`w-full ${maxWClass} h-[3px] bg-seller-hairline/60 rounded-full transition-all group/bar relative cursor-pointer hover:bg-seller-primary/40`}>
-                            {/* Tooltip Badge for 0 */}
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-[#1E293B] text-white text-[10px] px-2.5 py-1.5 rounded-xl opacity-0 pointer-events-none group-hover/bar:opacity-100 group-hover/bar:-translate-y-1 transition-all duration-200 whitespace-nowrap font-bold shadow-xl z-30 flex flex-col items-center">
                               <span>Rp 0</span>
                               <span className="text-[9px] text-gray-300 font-normal">{bar.label}</span>
@@ -750,7 +726,6 @@ export default function OverviewPage() {
               </div>
             </div>
 
-            {/* X-Axis Dates Row (100% Pixel-Perfect Alignment) */}
             <div className="w-full flex border-t border-seller-hairline pt-2">
               <div className="w-12 shrink-0" />
               <div className="flex-1 flex justify-between pl-2 pr-2 text-[10px] sm:text-[11px] font-bold text-seller-textsecondary uppercase tracking-wider">
@@ -809,6 +784,7 @@ export default function OverviewPage() {
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
               <tr>
+                <th className="pl-6 pr-3 py-4 w-16 text-center">No</th>
                 <th className="px-6 py-4">ID Pesanan</th>
                 <th className="px-6 py-4">Produk</th>
                 <th className="px-6 py-4">Status</th>
@@ -820,7 +796,7 @@ export default function OverviewPage() {
               {loading && (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-6 py-8 text-center text-seller-textsecondary text-xs animate-pulse"
                   >
                     Memuat pesanan...
@@ -830,7 +806,7 @@ export default function OverviewPage() {
               {!loading && orders.length === 0 && (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-6 py-8 text-center text-seller-textsecondary text-xs"
                   >
                     Belum ada pesanan masuk.
@@ -838,7 +814,7 @@ export default function OverviewPage() {
                 </tr>
               )}
               {!loading &&
-                orders.map((order) => {
+                orders.map((order, index) => {
                   const { label, cls } = statusBadge(order.status);
                   const orderId =
                     order.order_number ?? order.id.slice(0, 8).toUpperCase();
@@ -855,6 +831,9 @@ export default function OverviewPage() {
                       key={order.id}
                       className="hover:bg-seller-warmbg/30 transition-colors"
                     >
+                      <td className="pl-6 pr-3 py-4 text-xs font-bold text-seller-textsecondary font-tabular text-center">
+                        {index + 1}
+                      </td>
                       <td className="px-6 py-4 font-bold text-seller-textprimary">
                         #{orderId}
                       </td>
