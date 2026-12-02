@@ -102,7 +102,10 @@ export default function ProductDetail() {
         }
         setProduct(p);
         setActiveImage(p.image_url ?? null);
-        setQty(Math.max(1, Math.ceil(parseFloat(p.min_order_kg))));
+        const parsedStock = parseFloat(p.stock_kg);
+        const safeStock = Number.isFinite(parsedStock) ? Math.max(0, parsedStock) : 0;
+        const safeMin = Math.max(1, Math.ceil(parseFloat(p.min_order_kg) || 1));
+        setQty(safeStock <= 0 ? 0 : Math.min(safeStock, safeMin));
         setLoading(false);
 
         // Fetch similar products dynamically from DB
@@ -193,7 +196,19 @@ export default function ProductDetail() {
     }
   };
 
+  const currentStock = product ? Math.max(0, parseFloat(product.stock_kg) || 0) : 0;
+  const isOutOfStock = currentStock <= 0;
+
   const handleAddToCart = async () => {
+    if (!product) return;
+    if (isOutOfStock || qty <= 0) {
+      setCartError("Stok produk sedang habis.");
+      return;
+    }
+    if (qty > currentStock) {
+      setCartError(`Stok tidak mencukupi. Sisa stok: ${currentStock} ${product.unit}.`);
+      return;
+    }
     if (!getToken()) {
       router.push(`/login?callbackUrl=/marketplace/${id}`);
       return;
@@ -203,7 +218,7 @@ export default function ProductDetail() {
     try {
       const res = await apiFetch("/cart-items", {
         method: "POST",
-        body: JSON.stringify({ product_id: product!.id, quantity_kg: qty }),
+        body: JSON.stringify({ product_id: product.id, quantity_kg: qty }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -221,6 +236,15 @@ export default function ProductDetail() {
   };
 
   const handleBuyNow = async () => {
+    if (!product) return;
+    if (isOutOfStock || qty <= 0) {
+      setCartError("Stok produk sedang habis.");
+      return;
+    }
+    if (qty > currentStock) {
+      setCartError(`Stok tidak mencukupi. Sisa stok: ${currentStock} ${product.unit}.`);
+      return;
+    }
     if (!getToken()) {
       router.push(`/login?callbackUrl=/marketplace/${id}`);
       return;
@@ -230,7 +254,7 @@ export default function ProductDetail() {
     try {
       const res = await apiFetch("/cart-items", {
         method: "POST",
-        body: JSON.stringify({ product_id: product!.id, quantity_kg: qty }),
+        body: JSON.stringify({ product_id: product.id, quantity_kg: qty }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
@@ -294,8 +318,10 @@ export default function ProductDetail() {
     );
   }
 
-  const minQty = Math.max(1, Math.ceil(parseFloat(product.min_order_kg)));
-  const step = minQty;
+  const minQty = isOutOfStock
+    ? 0
+    : Math.max(1, Math.ceil(parseFloat(product.min_order_kg) || 1));
+  const step = Math.max(1, minQty);
 
   return (
     <div className="flex-1 animate-fade-in pb-20">
@@ -660,7 +686,11 @@ export default function ProductDetail() {
                   <div className="text-[#555555]">
                     {product.review_count} ulasan
                   </div>
-                  <div className="text-[#009A44] font-bold flex items-center gap-1">
+                  <div
+                    className={`font-bold flex items-center gap-1 ${
+                      isOutOfStock ? "text-red-600" : "text-[#009A44]"
+                    }`}
+                  >
                     <svg
                       className="w-4 h-4"
                       fill="none"
@@ -674,8 +704,9 @@ export default function ProductDetail() {
                         d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
                       ></path>
                     </svg>
-                    Stok: {parseFloat(product.stock_kg).toLocaleString("id-ID")}{" "}
-                    {product.unit}
+                    {isOutOfStock
+                      ? `Stok Habis (0 ${product.unit})`
+                      : `Stok: ${currentStock.toLocaleString("id-ID")} ${product.unit}`}
                   </div>
                 </div>
 
@@ -779,47 +810,64 @@ export default function ProductDetail() {
                     </span>
                     <div className="flex items-center border border-[#E8E0D5] rounded-lg overflow-hidden">
                       <button
+                        type="button"
+                        disabled={isOutOfStock || qty <= minQty}
                         onClick={() =>
                           setQty((q) => Math.max(minQty, q - step))
                         }
-                        className="w-8 h-8 flex items-center justify-center text-[#555555] hover:bg-[#F5F1E8] transition-colors"
+                        className="w-8 h-8 flex items-center justify-center text-[#555555] hover:bg-[#F5F1E8] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         -
                       </button>
                       <input
                         type="number"
+                        disabled={isOutOfStock}
                         min={minQty}
-                        max={parseFloat(product.stock_kg) || 999999}
-                        value={qty || ""}
+                        max={currentStock}
+                        value={isOutOfStock ? 0 : qty || ""}
                         onChange={(e) => {
+                          if (isOutOfStock) return;
                           const val = parseInt(e.target.value, 10);
                           if (isNaN(val)) {
                             setQty(0);
                           } else {
-                            const maxStock = parseFloat(product.stock_kg) || 999999;
-                            setQty(Math.min(maxStock, Math.max(0, val)));
+                            setQty(Math.min(currentStock, Math.max(0, val)));
                           }
                         }}
                         onBlur={() => {
+                          if (isOutOfStock) {
+                            setQty(0);
+                            return;
+                          }
                           if (!qty || qty < minQty) {
-                            setQty(minQty);
+                            setQty(Math.min(currentStock, minQty));
                           }
                         }}
-                        className="w-16 h-8 text-center text-sm font-bold text-[#111111] border-x border-[#E8E0D5] focus:outline-none focus:ring-1 focus:ring-[#009A44] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-16 h-8 text-center text-sm font-bold text-[#111111] border-x border-[#E8E0D5] focus:outline-none focus:ring-1 focus:ring-[#009A44] disabled:bg-gray-100 disabled:text-gray-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                       <button
-                        onClick={() => setQty((q) => Math.min(parseFloat(product.stock_kg) || 999999, q + step))}
-                        className="w-8 h-8 flex items-center justify-center text-[#555555] hover:bg-[#F5F1E8] transition-colors"
+                        type="button"
+                        disabled={isOutOfStock || qty >= currentStock}
+                        onClick={() =>
+                          setQty((q) => Math.min(currentStock, q + step))
+                        }
+                        className="w-8 h-8 flex items-center justify-center text-[#555555] hover:bg-[#F5F1E8] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         +
                       </button>
                     </div>
                   </div>
 
-                  {minQty > 1 && (
+                  {!isOutOfStock && minQty > 1 && (
                     <p className="text-[10px] text-[#555555] mb-3">
                       Min. order: {minQty} {product.unit}
                     </p>
+                  )}
+
+                  {isOutOfStock && (
+                    <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                      Stok produk sedang habis. Pembelian dan penambahan ke keranjang dinonaktifkan.
+                    </div>
                   )}
 
                   {cartSuccess && (
@@ -848,9 +896,10 @@ export default function ProductDetail() {
 
                   <div className="flex gap-3">
                     <button
+                      type="button"
                       onClick={handleAddToCart}
-                      disabled={cartLoading}
-                      className="btn-clay-secondary py-3 px-4 flex-1 text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                      disabled={isOutOfStock || cartLoading || buyNowLoading}
+                      className="btn-clay-secondary py-3 px-4 flex-1 text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {cartLoading ? (
                         <svg
@@ -887,13 +936,13 @@ export default function ProductDetail() {
                           ></path>
                         </svg>
                       )}
-                      Keranjang
+                      {isOutOfStock ? "Stok Habis" : "Keranjang"}
                     </button>
                     <button
                       type="button"
                       onClick={handleBuyNow}
-                      disabled={buyNowLoading || cartLoading}
-                      className="btn-clay-primary py-3 px-4 flex-1 text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                      disabled={isOutOfStock || buyNowLoading || cartLoading}
+                      className="btn-clay-primary py-3 px-4 flex-1 text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {buyNowLoading && (
                         <svg
@@ -975,9 +1024,14 @@ export default function ProductDetail() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[#555555]">Stok Tersedia</span>
-                    <span className="font-bold text-[#111111]">
-                      {parseFloat(product.stock_kg).toLocaleString("id-ID")}{" "}
-                      {product.unit}
+                    <span
+                      className={`font-bold ${
+                        isOutOfStock ? "text-red-600" : "text-[#111111]"
+                      }`}
+                    >
+                      {isOutOfStock
+                        ? `Habis (0 ${product.unit})`
+                        : `${currentStock.toLocaleString("id-ID")} ${product.unit}`}
                     </span>
                   </div>
                 </div>
