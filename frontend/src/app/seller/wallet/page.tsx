@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle, Clock, Wallet } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle, Clock, Search, Wallet } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 interface Withdrawal {
@@ -79,6 +79,9 @@ export default function SellerWalletPage() {
   const [bankAccountName, setBankAccountName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const PAGE_SIZE = 10;
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const fetchWallet = () => {
     apiFetch("/wallet")
@@ -106,6 +109,46 @@ export default function SellerWalletPage() {
   const countedWithdrawals = withdrawals.filter((w) =>
     COUNTED_STATUSES.includes(w.status),
   );
+
+  const filteredWithdrawals = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return withdrawals;
+
+    return withdrawals.filter((w) => {
+      const { label } = withdrawalStatusInfo(w.status);
+      const haystack = [
+        w.bank_name,
+        w.bank_account_number,
+        w.bank_account_name,
+        w.status,
+        label,
+        w.admin_note ?? "",
+        String(w.amount),
+        String(w.net_amount),
+        formatRupiah(w.amount),
+        formatDate(w.created_at),
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      return haystack.includes(q);
+    });
+  }, [withdrawals, searchQuery]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredWithdrawals.length / PAGE_SIZE),
+  );
+
+  const paginatedWithdrawals = useMemo(() => {
+    const safePage = Math.min(currentPage, totalPages);
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredWithdrawals.slice(start, start + PAGE_SIZE);
+  }, [filteredWithdrawals, currentPage, totalPages]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, withdrawals.length]);
 
   // Penarikan TERAKHIR berdasarkan created_at (urutan dari API tidak dijamin
   // terbaru duluan), dipakai untuk mengecek jeda minimal 24 jam.
@@ -159,9 +202,7 @@ export default function SellerWalletPage() {
 
     // Aturan: minimal penarikan Rp 20.000
     if (numericAmount < MIN_WITHDRAWAL) {
-      setFormError(
-        `Minimal penarikan adalah ${formatRupiah(MIN_WITHDRAWAL)}.`,
-      );
+      setFormError(`Minimal penarikan adalah ${formatRupiah(MIN_WITHDRAWAL)}.`);
       return;
     }
 
@@ -224,8 +265,14 @@ export default function SellerWalletPage() {
   const rules = [
     { label: "Minimal penarikan", value: formatRupiah(MIN_WITHDRAWAL) },
     { label: "Penarikan pertama tiap bulan", value: "Gratis" },
-    { label: "Biaya penarikan berikutnya", value: formatRupiah(WITHDRAWAL_FEE) },
-    { label: "Jeda antar penarikan", value: `${WITHDRAWAL_COOLDOWN_HOURS} jam` },
+    {
+      label: "Biaya penarikan berikutnya",
+      value: formatRupiah(WITHDRAWAL_FEE),
+    },
+    {
+      label: "Jeda antar penarikan",
+      value: `${WITHDRAWAL_COOLDOWN_HOURS} jam`,
+    },
   ];
 
   const steps = [
@@ -252,7 +299,8 @@ export default function SellerWalletPage() {
             Saldo & Penarikan
           </h2>
           <p className="text-xs sm:text-sm text-seller-textsecondary">
-            Kelola saldo hasil penjualan dan ajukan penarikan ke rekening bank Anda.
+            Kelola saldo hasil penjualan dan ajukan penarikan ke rekening bank
+            Anda.
           </p>
         </div>
 
@@ -355,13 +403,26 @@ export default function SellerWalletPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Riwayat Penarikan */}
           <div className="lg:col-span-8 bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden">
-            <div className="p-5 border-b border-seller-hairline flex items-center justify-between">
-              <h3 className="text-base font-bold text-seller-textprimary">
-                Riwayat Penarikan
-              </h3>
-              <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider">
-                {withdrawals.length} transaksi
-              </span>
+            <div className="p-5 border-b border-seller-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center justify-between sm:justify-start gap-3">
+                <h3 className="text-base font-bold text-seller-textprimary">
+                  Riwayat Penarikan
+                </h3>
+                <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider">
+                  {filteredWithdrawals.length} transaksi
+                </span>
+              </div>
+
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari bank, rekening, nominal, status..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-seller-warmbg border border-seller-hairline rounded-lg text-xs text-seller-textprimary placeholder:text-seller-textsecondary/70 focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                />
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -399,7 +460,21 @@ export default function SellerWalletPage() {
                     </tr>
                   )}
                   {!loading &&
-                    withdrawals.map((w) => {
+                    withdrawals.length > 0 &&
+                    paginatedWithdrawals.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-5 py-10 text-center">
+                          <p className="text-sm font-bold text-seller-textprimary">
+                            Tidak ada transaksi yang cocok
+                          </p>
+                          <p className="text-xs text-seller-textsecondary mt-1">
+                            Coba ubah atau hapus kata kunci pencarian.
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+                  {!loading &&
+                    paginatedWithdrawals.map((w) => {
                       const { label, cls } = withdrawalStatusInfo(w.status);
                       return (
                         <tr
@@ -449,6 +524,42 @@ export default function SellerWalletPage() {
                 </tbody>
               </table>
             </div>
+
+            {!loading && filteredWithdrawals.length > PAGE_SIZE && (
+              <div className="px-5 py-3.5 border-t border-seller-hairline bg-[#F9F8F6] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-seller-textsecondary">
+                <span className="font-tabular">
+                  Menampilkan {(currentPage - 1) * PAGE_SIZE + 1}–
+                  {Math.min(
+                    currentPage * PAGE_SIZE,
+                    filteredWithdrawals.length,
+                  )}{" "}
+                  dari {filteredWithdrawals.length} transaksi
+                </span>
+                <div className="flex items-center gap-2 self-end sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage <= 1}
+                    className="px-3 py-1.5 rounded-lg bg-seller-surfacewhite border border-seller-hairline font-bold text-seller-textprimary hover:bg-seller-warmbg transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                  >
+                    Sebelumnya
+                  </button>
+                  <span className="px-2 font-bold text-seller-textprimary font-tabular">
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    disabled={currentPage >= totalPages}
+                    className="px-3 py-1.5 rounded-lg bg-seller-surfacewhite border border-seller-hairline font-bold text-seller-textprimary hover:bg-seller-warmbg transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                  >
+                    Berikutnya
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Kolom kanan: ikut terbawa saat riwayat panjang di-scroll */}
@@ -510,9 +621,7 @@ export default function SellerWalletPage() {
           <div className="bg-seller-surfacewhite w-full max-w-md rounded-2xl border border-seller-hairline overflow-hidden animate-fade-in flex flex-col max-h-[92vh]">
             {/* Header - tetap */}
             <div className="p-4 border-b border-seller-hairline flex justify-between items-center shrink-0">
-              <h3 className="font-bold text-seller-textprimary">
-                Tarik Saldo
-              </h3>
+              <h3 className="font-bold text-seller-textprimary">Tarik Saldo</h3>
               <button
                 onClick={() => {
                   setIsModalOpen(false);
