@@ -107,6 +107,23 @@ function statusInfo(s: string) {
   }
 }
 
+// Daftar foto produk untuk galeri detail: dari relasi media dulu,
+// lalu image_urls, lalu image_url tunggal sebagai cadangan.
+function getGallery(p: Product): string[] {
+  const fromMedia = (p.media ?? [])
+    .map((m) => m.original_url || m.url || "")
+    .filter(Boolean);
+  if (fromMedia.length > 0) return fromMedia;
+  if (p.image_urls && p.image_urls.length > 0) {
+    return p.image_urls.filter(Boolean);
+  }
+  return p.image_url ? [p.image_url] : [];
+}
+
+function prettyCategory(name?: string) {
+  return (name ?? "—").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 interface SellerOrder {
   id: string;
   status: string;
@@ -146,7 +163,16 @@ export default function InventoryPage() {
   const [restocking, setRestocking] = useState(false);
   const [restockError, setRestockError] = useState<string | null>(null);
 
+  // Detail produk (lihat)
+  const [viewProduct, setViewProduct] = useState<Product | null>(null);
+  const [viewImageIdx, setViewImageIdx] = useState(0);
+
   const myId = getUser()?.id;
+
+  const openView = (p: Product) => {
+    setViewProduct(p);
+    setViewImageIdx(0);
+  };
 
   const handleOpenRestock = (product: Product) => {
     setRestockProduct(product);
@@ -762,7 +788,11 @@ export default function InventoryPage() {
                         className="hover:bg-seller-warmbg/30 transition-colors"
                       >
                         <td className="px-6 py-4">
-                          <div className="flex items-center gap-4">
+                          <div
+                            className="flex items-center gap-4 cursor-pointer"
+                            onClick={() => openView(p)}
+                            title="Lihat detail produk"
+                          >
                             <div className="w-10 h-10 rounded overflow-hidden bg-[#EAE6E1] flex items-center justify-center shrink-0 relative">
                               {p.image_url && (
                                 <img
@@ -792,9 +822,7 @@ export default function InventoryPage() {
                         </td>
                         <td className="px-6 py-4">
                           <span className="px-3 py-1 rounded-full bg-[#EAE6E1] text-seller-textsecondary text-[10px] font-bold tracking-wider">
-                            {(p.category?.name ?? "—")
-                              .replace(/_/g, " ")
-                              .replace(/\b\w/g, (c) => c.toUpperCase())}
+                            {prettyCategory(p.category?.name)}
                           </span>
                         </td>
                         <td className="px-6 py-4">
@@ -823,6 +851,31 @@ export default function InventoryPage() {
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-center justify-center gap-2">
+                            <button
+                              onClick={() => openView(p)}
+                              className="p-1.5 text-seller-textsecondary hover:text-seller-primary hover:bg-gray-100 rounded-lg transition-colors"
+                              title="Lihat Detail Produk"
+                            >
+                              <svg
+                                className="w-4 h-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                />
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                />
+                              </svg>
+                            </button>
                             <button
                               onClick={() => handleOpenRestock(p)}
                               className="flex items-center gap-1 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-seller-semgreen border border-emerald-200/80 rounded-lg text-xs font-bold transition-all shadow-sm active:scale-95"
@@ -898,6 +951,223 @@ export default function InventoryPage() {
           </div>
         </div>
       </div>
+
+      {/* Modal Detail Produk */}
+      {viewProduct &&
+        (() => {
+          const p = viewProduct;
+          const gallery = getGallery(p);
+          const activeIdx = Math.min(viewImageIdx, Math.max(gallery.length - 1, 0));
+          const { label, color, dot } = statusInfo(p.status);
+          const effectiveStock = getEffectiveStock(p);
+          const location =
+            [p.kecamatan, p.kabupaten, p.provinsi].filter(Boolean).join(", ") ||
+            "—";
+
+          return (
+            <div
+              className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+              onClick={() => setViewProduct(null)}
+            >
+              <div
+                className="bg-seller-surfacewhite w-full max-w-3xl rounded-2xl border border-seller-hairline overflow-hidden animate-fade-in flex flex-col max-h-[92vh] shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="p-4 border-b border-seller-hairline flex justify-between items-center shrink-0">
+                  <h3 className="font-bold text-seller-textprimary">
+                    Detail Produk
+                  </h3>
+                  <button
+                    onClick={() => setViewProduct(null)}
+                    className="text-seller-textsecondary hover:text-seller-textprimary"
+                    aria-label="Tutup"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                <div className="overflow-y-auto grid grid-cols-1 md:grid-cols-5">
+                  {/* Galeri foto */}
+                  <div className="md:col-span-2 p-5 bg-seller-warmbg/50 md:border-r border-seller-hairline space-y-3">
+                    <div className="aspect-square w-full rounded-xl overflow-hidden bg-[#EAE6E1] border border-seller-hairline flex items-center justify-center relative">
+                      {gallery.length > 0 ? (
+                        <img
+                          src={getProductImageUrl(gallery[activeIdx])}
+                          alt={p.name}
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xs font-bold text-seller-textsecondary">
+                          Belum ada foto
+                        </span>
+                      )}
+                    </div>
+                    {gallery.length > 1 && (
+                      <div className="flex gap-2">
+                        {gallery.map((g, i) => (
+                          <button
+                            key={`${g}-${i}`}
+                            type="button"
+                            onClick={() => setViewImageIdx(i)}
+                            className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors ${
+                              i === activeIdx
+                                ? "border-seller-primary"
+                                : "border-seller-hairline hover:border-seller-primary/50"
+                            }`}
+                          >
+                            <img
+                              src={getProductImageUrl(g)}
+                              alt={`Foto ${i + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Info produk */}
+                  <div className="md:col-span-3 p-5 space-y-5">
+                    <div>
+                      <div
+                        className={`flex items-center gap-1.5 text-[10px] font-bold tracking-wider mb-2 ${color}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
+                        {label}
+                      </div>
+                      <h4 className="text-xl font-bold text-seller-textprimary leading-snug">
+                        {p.name}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        <span className="px-3 py-1 rounded-full bg-[#EAE6E1] text-seller-textsecondary text-[10px] font-bold tracking-wider">
+                          {prettyCategory(p.category?.name)}
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-seller-primary-light text-seller-semgreen text-[10px] font-bold tracking-wider uppercase">
+                          {p.jenis_ternak}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-3 rounded-xl bg-seller-warmbg border border-seller-hairline">
+                        <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-1">
+                          Harga
+                        </span>
+                        <span className="text-base font-bold text-seller-semgreen font-tabular">
+                          {formatRupiah(p.price)}
+                        </span>
+                        <span className="text-[10px] text-seller-textsecondary">
+                          {" "}
+                          / {p.unit}
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-seller-warmbg border border-seller-hairline">
+                        <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-1">
+                          Stok Tersedia
+                        </span>
+                        <span className="text-base font-bold text-seller-textprimary font-tabular">
+                          {effectiveStock.toLocaleString("id-ID")} kg
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-seller-warmbg border border-seller-hairline">
+                        <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-1">
+                          Min. Order
+                        </span>
+                        <span className="text-base font-bold text-seller-textprimary font-tabular">
+                          {Number(p.min_order_kg || 0).toLocaleString("id-ID")} kg
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-seller-warmbg border border-seller-hairline">
+                        <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-1">
+                          Nilai Stok
+                        </span>
+                        <span className="text-base font-bold text-seller-textprimary font-tabular">
+                          {formatRupiah(Number(p.price) * effectiveStock)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 text-sm">
+                      <div>
+                        <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5">
+                          Kondisi
+                        </span>
+                        <p className="text-seller-textprimary font-medium">
+                          {p.kondisi || "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5">
+                          Lokasi
+                        </span>
+                        <p className="text-seller-textprimary font-medium">
+                          {location}
+                        </p>
+                      </div>
+                      {p.peternak_profile?.nama_peternakan && (
+                        <div>
+                          <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5">
+                            Peternakan
+                          </span>
+                          <p className="text-seller-textprimary font-medium">
+                            {p.peternak_profile.nama_peternakan}
+                          </p>
+                        </div>
+                      )}
+                      <div>
+                        <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5">
+                          Deskripsi
+                        </span>
+                        <p className="text-seller-textprimary leading-relaxed whitespace-pre-line">
+                          {p.description || "Belum ada deskripsi."}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 border-t border-seller-hairline flex flex-wrap justify-end gap-3 bg-[#F9F8F6] shrink-0">
+                  <button
+                    onClick={() => setViewProduct(null)}
+                    className="px-4 py-2 text-xs font-bold text-seller-textsecondary hover:text-seller-textprimary transition-colors"
+                  >
+                    Tutup
+                  </button>
+                  <button
+                    onClick={() => {
+                      setViewProduct(null);
+                      handleOpenRestock(p);
+                    }}
+                    className="px-4 py-2 bg-emerald-50 hover:bg-emerald-100 text-seller-semgreen border border-emerald-200/80 rounded-lg text-xs font-bold transition-colors"
+                  >
+                    + Tambah Stok
+                  </button>
+                  <button
+                    onClick={() => {
+                      setViewProduct(null);
+                      openEdit(p);
+                    }}
+                    className="px-4 py-2 bg-seller-primary hover:bg-seller-primary-hover text-white rounded-lg text-xs font-bold transition-colors"
+                  >
+                    Edit Produk
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
       {/* Modal Tambah / Edit Produk */}
       {modalOpen && (
