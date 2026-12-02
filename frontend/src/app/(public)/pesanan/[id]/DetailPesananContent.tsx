@@ -137,6 +137,14 @@ function statusMeta(status: string): StatusMeta {
         bg: "bg-red-50",
         border: "border-red-200",
       };
+    case "dibatalkan":
+      return {
+        label: "Dibatalkan",
+        Icon: XCircle,
+        color: "text-red-600",
+        bg: "bg-red-50",
+        border: "border-red-200",
+      };
     default:
       return {
         label: "Menunggu",

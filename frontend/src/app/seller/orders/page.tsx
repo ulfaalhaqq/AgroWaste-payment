@@ -28,13 +28,14 @@ interface Order {
   payment?: { status: string; proof?: { image_path: string } };
 }
 
-const TAB_MAP: Record<string, string> = {
-  Semua: "",
-  "Menunggu Konfirmasi": "menunggu_pembayaran",
-  Diproses: "dikonfirmasi",
-  Dikirim: "dikirim",
-  Selesai: "selesai",
-  Dibatalkan: "ditolak",
+const TAB_MAP: Record<string, string[]> = {
+  Semua: [],
+  "Menunggu Konfirmasi": ["menunggu_pembayaran", "menunggu_konfirmasi"],
+  Diproses: ["dikonfirmasi"],
+  Dikirim: ["dikirim", "dalam_pengiriman"],
+  Selesai: ["selesai"],
+  Ditolak: ["ditolak"],
+  Dibatalkan: ["dibatalkan"],
 };
 
 function formatRupiah(n: string | number) {
@@ -55,7 +56,7 @@ function formatDate(d: string) {
   }).format(new Date(d));
 }
 
-function statusBadge(status: string) {
+function statusBadge(status: string): { label: string; cls: string } {
   switch (status) {
     case "menunggu_pembayaran":
       return {
@@ -78,6 +79,8 @@ function statusBadge(status: string) {
       };
     case "ditolak":
       return { label: "Ditolak", cls: "bg-red-100 text-red-700" };
+    case "dibatalkan":
+      return { label: "Dibatalkan", cls: "bg-red-100 text-red-700" };
     default:
       return { label: status, cls: "bg-[#EAE6E1] text-seller-textsecondary" };
   }
@@ -169,10 +172,11 @@ function OrdersContent() {
   }, []);
 
   const visible = useMemo(() => {
-    const statusFilter = TAB_MAP[activeTab];
-    let result = statusFilter
-      ? orders.filter((o) => o.status === statusFilter)
-      : orders;
+    const allowedStatuses = TAB_MAP[activeTab] ?? [];
+    let result =
+      allowedStatuses.length > 0
+        ? orders.filter((o) => allowedStatuses.includes(o.status))
+        : orders;
 
     // Filter pencarian: nomor pesanan atau nama produk (semua item)
     const q = search.trim().toLowerCase();
@@ -770,14 +774,15 @@ function OrdersContent() {
         )}
 
         <div className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden">
-          {/* Tab Bar + Toolbar Pencarian & Urutkan (satu baris) */}
-          <div className="p-6 border-b border-seller-hairline flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex flex-wrap bg-seller-warmbg p-1.5 rounded-xl gap-1 max-w-max">
+          {/* Tab Bar + Toolbar Pencarian & Urutkan */}
+          <div className="p-4 sm:p-6 border-b border-seller-hairline flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4">
+            <div className="flex flex-wrap sm:flex-nowrap overflow-x-auto bg-seller-warmbg p-1 rounded-xl gap-1 max-w-full">
               {Object.keys(TAB_MAP).map((tab) => (
                 <button
                   key={tab}
+                  type="button"
                   onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-2 font-bold rounded-lg text-xs transition-all ${
+                  className={`px-3 py-1.5 font-bold rounded-lg text-[11px] whitespace-nowrap transition-all cursor-pointer ${
                     activeTab === tab
                       ? "bg-seller-surfacewhite text-seller-primary shadow-sm"
                       : "text-seller-textsecondary hover:text-seller-textprimary"
@@ -788,10 +793,10 @@ function OrdersContent() {
               ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
-              <div className="relative w-full sm:w-64">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
+              <div className="relative w-full sm:w-48 xl:w-56">
                 <svg
-                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-seller-textsecondary"
+                  className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-seller-textsecondary"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -807,8 +812,8 @@ function OrdersContent() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cari nomor pesanan atau produk..."
-                  className="w-full pl-9 pr-4 py-2 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                  placeholder="Cari nomor atau produk..."
+                  className="w-full pl-8 pr-3 py-1.5 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs focus:outline-none focus:ring-1 focus:ring-seller-primary"
                 />
               </div>
 
@@ -817,7 +822,7 @@ function OrdersContent() {
                 onClick={() =>
                   setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))
                 }
-                className="flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-[#F4F1EA] border border-seller-hairline rounded-xl text-xs font-bold text-seller-textprimary transition-colors shrink-0"
+                className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F1EA] border border-seller-hairline rounded-xl text-xs font-bold text-seller-textprimary transition-colors shrink-0 cursor-pointer"
                 title="Urutkan berdasarkan tanggal pesanan"
               >
                 <svg
