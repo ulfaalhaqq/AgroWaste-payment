@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState, useMemo, type ChangeEvent } from "react";
+import { ChevronDown } from "lucide-react";
 import { apiFetch, getProductImageUrl } from "@/lib/api";
 import { getUser } from "@/lib/auth";
+
+const PRODUCTS_PER_PAGE = 10;
 
 interface Category {
   id: string;
@@ -68,6 +71,40 @@ const EMPTY_FORM: ProductForm = {
 };
 
 const JENIS_OPTIONS = ["sapi", "kambing", "ayam"];
+
+const CATEGORY_PALETTE = [
+  "bg-emerald-100 text-emerald-800 border border-emerald-200/80",
+  "bg-amber-100 text-amber-800 border border-amber-200/80",
+  "bg-sky-100 text-sky-800 border border-sky-200/80",
+  "bg-purple-100 text-purple-800 border border-purple-200/80",
+  "bg-orange-100 text-orange-800 border border-orange-200/80",
+  "bg-teal-100 text-teal-800 border border-teal-200/80",
+];
+
+function categoryBadgeClass(name?: string) {
+  if (!name) {
+    return "bg-[#EAE6E1] text-seller-textsecondary border border-transparent";
+  }
+  const normalized = name.toLowerCase();
+  if (normalized.includes("padat")) {
+    return "bg-amber-100 text-amber-800 border border-amber-200/80";
+  }
+  if (normalized.includes("cair") || normalized.includes("urin")) {
+    return "bg-sky-100 text-sky-800 border border-sky-200/80";
+  }
+  if (normalized.includes("kompos") || normalized.includes("pupuk")) {
+    return "bg-emerald-100 text-emerald-800 border border-emerald-200/80";
+  }
+  if (normalized.includes("biogas") || normalized.includes("energi")) {
+    return "bg-purple-100 text-purple-800 border border-purple-200/80";
+  }
+
+  let hash = 0;
+  for (let i = 0; i < normalized.length; i++) {
+    hash = normalized.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return CATEGORY_PALETTE[Math.abs(hash) % CATEGORY_PALETTE.length];
+}
 
 function formatRupiah(n: string | number) {
   return new Intl.NumberFormat("id-ID", {
@@ -144,6 +181,7 @@ export default function InventoryPage() {
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>("add");
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
@@ -282,6 +320,18 @@ export default function InventoryPage() {
       ),
     [products, search],
   );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, products.length]);
+
+  const totalPages = Math.max(1, Math.ceil(visible.length / PRODUCTS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const paginatedProducts = useMemo(() => {
+    const start = (safePage - 1) * PRODUCTS_PER_PAGE;
+    return visible.slice(start, start + PRODUCTS_PER_PAGE);
+  }, [visible, safePage]);
 
   const totalStock = useMemo(
     () => products.reduce((a, p) => a + getEffectiveStock(p), 0),
@@ -424,7 +474,6 @@ export default function InventoryPage() {
     setSubmitting(true);
     setSubmitLabel(formMode === "add" ? "Membuat produk..." : "Menyimpan...");
     try {
-
       const body: Record<string, unknown> = {
         name: form.name,
         category_id: form.category_id,
@@ -748,6 +797,7 @@ export default function InventoryPage() {
             <table className="w-full text-left text-sm whitespace-nowrap">
               <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
                 <tr>
+                  <th className="pl-6 pr-3 py-4 w-16 text-center">No</th>
                   <th className="px-6 py-4">Detail Produk</th>
                   <th className="px-6 py-4">Kategori</th>
                   <th className="px-6 py-4">Status</th>
@@ -760,7 +810,7 @@ export default function InventoryPage() {
                 {loading && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className="px-6 py-8 text-center text-seller-textsecondary text-xs animate-pulse"
                     >
                       Memuat produk...
@@ -770,7 +820,7 @@ export default function InventoryPage() {
                 {!loading && visible.length === 0 && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className="px-6 py-8 text-center text-seller-textsecondary text-xs"
                     >
                       {search
@@ -780,13 +830,18 @@ export default function InventoryPage() {
                   </tr>
                 )}
                 {!loading &&
-                  visible.map((p) => {
+                  paginatedProducts.map((p, index) => {
+                    const rowNumber =
+                      (safePage - 1) * PRODUCTS_PER_PAGE + index + 1;
                     const { label, color, dot } = statusInfo(p.status);
                     return (
                       <tr
                         key={p.id}
                         className="hover:bg-seller-warmbg/30 transition-colors"
                       >
+                        <td className="pl-6 pr-3 py-4 text-xs font-bold text-seller-textsecondary font-tabular text-center">
+                          {rowNumber}
+                        </td>
                         <td className="px-6 py-4">
                           <div
                             className="flex items-center gap-4 cursor-pointer"
@@ -821,7 +876,9 @@ export default function InventoryPage() {
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="px-3 py-1 rounded-full bg-[#EAE6E1] text-seller-textsecondary text-[10px] font-bold tracking-wider">
+                          <span
+                            className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider ${categoryBadgeClass(p.category?.name)}`}
+                          >
                             {prettyCategory(p.category?.name)}
                           </span>
                         </td>
@@ -944,10 +1001,41 @@ export default function InventoryPage() {
             </table>
           </div>
 
-          <div className="p-4 border-t border-seller-hairline flex items-center justify-between text-xs text-seller-textsecondary">
-            <span>
-              Menampilkan {visible.length} dari {products.length} produk
+          <div className="p-4 border-t border-seller-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-seller-textsecondary bg-[#F9F8F6]">
+            <span className="font-tabular">
+              {visible.length === 0
+                ? `Menampilkan 0 dari ${products.length} produk`
+                : `Menampilkan ${(safePage - 1) * PRODUCTS_PER_PAGE + 1}–${Math.min(
+                    safePage * PRODUCTS_PER_PAGE,
+                    visible.length,
+                  )} dari ${visible.length} produk (total ${products.length})`}
             </span>
+
+            {!loading && visible.length > PRODUCTS_PER_PAGE && (
+              <div className="flex items-center gap-2 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage <= 1}
+                  className="px-3 py-1.5 rounded-lg bg-seller-surfacewhite border border-seller-hairline font-bold text-seller-textprimary hover:bg-seller-warmbg transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                  Sebelumnya
+                </button>
+                <span className="px-2 font-bold text-seller-textprimary font-tabular">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
+                  disabled={safePage >= totalPages}
+                  className="px-3 py-1.5 rounded-lg bg-seller-surfacewhite border border-seller-hairline font-bold text-seller-textprimary hover:bg-seller-warmbg transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                >
+                  Berikutnya
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1051,7 +1139,9 @@ export default function InventoryPage() {
                         {p.name}
                       </h4>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="px-3 py-1 rounded-full bg-[#EAE6E1] text-seller-textsecondary text-[10px] font-bold tracking-wider">
+                        <span
+                          className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider ${categoryBadgeClass(p.category?.name)}`}
+                        >
                           {prettyCategory(p.category?.name)}
                         </span>
                         <span className="px-3 py-1 rounded-full bg-seller-primary-light text-seller-semgreen text-[10px] font-bold tracking-wider uppercase">
@@ -1225,20 +1315,23 @@ export default function InventoryPage() {
                   <label className="block text-xs font-semibold text-seller-textsecondary mb-1">
                     Kategori *
                   </label>
-                  <select
-                    value={form.category_id}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, category_id: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-seller-warmbg border border-seller-hairline rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-seller-primary"
-                  >
-                    <option value="">Pilih kategori</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={form.category_id}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, category_id: e.target.value }))
+                      }
+                      className="w-full appearance-none pl-3 pr-9 py-2 bg-seller-warmbg border border-seller-hairline rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                    >
+                      <option value="">Pilih kategori</option>
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-seller-textsecondary pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
                 </div>
 
                 {/* Jenis Ternak */}
@@ -1246,19 +1339,22 @@ export default function InventoryPage() {
                   <label className="block text-xs font-semibold text-seller-textsecondary mb-1">
                     Jenis Ternak *
                   </label>
-                  <select
-                    value={form.jenis_ternak}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, jenis_ternak: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-seller-warmbg border border-seller-hairline rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-seller-primary"
-                  >
-                    {JENIS_OPTIONS.map((j) => (
-                      <option key={j} value={j}>
-                        {j.charAt(0).toUpperCase() + j.slice(1)}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select
+                      value={form.jenis_ternak}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, jenis_ternak: e.target.value }))
+                      }
+                      className="w-full appearance-none pl-3 pr-9 py-2 bg-seller-warmbg border border-seller-hairline rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                    >
+                      {JENIS_OPTIONS.map((j) => (
+                        <option key={j} value={j}>
+                          {j.charAt(0).toUpperCase() + j.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-seller-textsecondary pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
                 </div>
               </div>
 
