@@ -171,6 +171,30 @@ export default function DetailPesananContent({ id }: { id: string }) {
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [confirmSuccess, setConfirmSuccess] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [cancelLoading, setCancelLoading] = useState(false);
+
+  const handleCancelOrder = async () => {
+    if (!window.confirm("Yakin ingin membatalkan pesanan ini?")) return;
+    setCancelLoading(true);
+    setConfirmError(null);
+    setConfirmSuccess(null);
+    try {
+      const res = await apiFetch(`/orders/${id}/cancel`, {
+        method: "PUT",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setConfirmError(json.message ?? "Gagal membatalkan pesanan.");
+      } else {
+        setConfirmSuccess(json.message ?? "Pesanan berhasil dibatalkan.");
+        setOrder((prev) => (prev ? { ...prev, status: "dibatalkan" } : null));
+      }
+    } catch {
+      setConfirmError("Tidak dapat terhubung ke server.");
+    } finally {
+      setCancelLoading(false);
+    }
+  };
 
   const handleConfirmReceipt = async () => {
     if (!window.confirm("Yakin barang sudah diterima?")) {
@@ -644,6 +668,18 @@ export default function DetailPesananContent({ id }: { id: string }) {
                   <Star className="w-5 h-5 fill-white text-white" /> Beri Ulasan
                 </Link>
               )}
+              
+            {(order.status === "menunggu_pembayaran" ||
+              order.status === "menunggu_konfirmasi") && (
+              <button
+                type="button"
+                onClick={handleCancelOrder}
+                disabled={cancelLoading}
+                className="px-6 py-4 text-sm font-bold rounded-2xl border border-red-300 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {cancelLoading ? "Membatalkan..." : "Batalkan Pesanan"}
+              </button>
+            )}
 
             <Link href="/marketplace" className="btn-clay-secondary px-8 py-4">
               Beli Lagi Pesanan Ini

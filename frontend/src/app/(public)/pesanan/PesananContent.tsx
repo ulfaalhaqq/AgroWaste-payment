@@ -57,6 +57,8 @@ const STATUS_FILTERS = [
   { label: "Sedang Diproses", value: "dikonfirmasi" },
   { label: "Sedang Dikirim", value: "dikirim" },
   { label: "Selesai", value: "selesai" },
+  { label: "Dibatalkan", value: "dibatalkan" },
+  { label: "Ditolak", value: "ditolak" },
 ];
 
 function formatRupiah(n: string | number) {
@@ -151,6 +153,36 @@ export default function PesananContent() {
 
   // State untuk Modal Custom Konfirmasi Pesanan Diterima
   const [orderToConfirm, setOrderToConfirm] = useState<Order | null>(null);
+
+  //state untuk konfirmasi pesanan dibatalkan
+  const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
+  const [cancelLoadingId, setCancelLoadingId] = useState<string | null>(null);
+
+  const handleCancelOrder = async () => {
+    if (!orderToCancel) return;
+    const targetId = orderToCancel.id;
+    setOrderToCancel(null);
+    setCancelLoadingId(targetId);
+    try {
+      const res = await apiFetch(`/orders/${targetId}/cancel`, {
+        method: "PUT",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        alert(json.message ?? "Gagal membatalkan pesanan.");
+      } else {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === targetId ? { ...o, status: "dibatalkan" } : o,
+          ),
+        );
+      }
+    } catch {
+      alert("Tidak dapat terhubung ke server.");
+    } finally {
+      setCancelLoadingId(null);
+    }
+  };
 
   const handleOpenConfirmModal = (order: Order) => {
     setOrderToConfirm(order);
@@ -495,7 +527,8 @@ export default function PesananContent() {
 
                 const isPickupReady =
                   order.metode_pengiriman === "pickup" &&
-                  (order.status === "dikirim" || order.status === "dikonfirmasi");
+                  (order.status === "dikirim" ||
+                    order.status === "dikonfirmasi");
 
                 const canConfirmReceipt =
                   order.status !== "selesai" &&
@@ -692,6 +725,19 @@ export default function PesananContent() {
                                 Lacak
                               </Link>
                             )}
+                            {(order.status === "menunggu_pembayaran" ||
+                              order.status === "menunggu_konfirmasi") && (
+                              <button
+                                type="button"
+                                onClick={() => setOrderToCancel(order)}
+                                disabled={cancelLoadingId === order.id}
+                                className="px-4 py-2.5 text-xs font-bold rounded-xl border border-red-300 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-60 cursor-pointer"
+                              >
+                                {cancelLoadingId === order.id
+                                  ? "Membatalkan..."
+                                  : "Batalkan"}
+                              </button>
+                            )}
                           </>
                         )}
 
@@ -732,7 +778,8 @@ export default function PesananContent() {
               Konfirmasi Pesanan Diterima
             </h3>
             <p className="text-xs sm:text-sm text-gray-600 mb-6 leading-relaxed">
-              Apakah Anda yakin barang sudah diterima dengan baik dan sesuai? Tindakan ini akan menyelesaikan pesanan untuk ID{" "}
+              Apakah Anda yakin barang sudah diterima dengan baik dan sesuai?
+              Tindakan ini akan menyelesaikan pesanan untuk ID{" "}
               <span className="font-mono font-bold text-[#1C231F]">
                 {orderToConfirm.order_number ||
                   (orderToConfirm.id.startsWith("AGW-")
@@ -757,6 +804,54 @@ export default function PesananContent() {
                 className="flex-1 py-3 px-4 bg-[#009A44] hover:bg-[#008139] text-white rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer text-center"
               >
                 Ya, Sudah Diterima
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {orderToCancel && (
+        <div className="absolute inset-0 bg-black/40 z-50 flex items-start justify-center pt-24 px-4 pointer-events-auto">
+          <div className="bg-white w-full max-w-md rounded-[28px] shadow-2xl overflow-hidden relative p-6 sm:p-7 border border-gray-100">
+            <button
+              type="button"
+              onClick={() => setOrderToCancel(null)}
+              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="w-12 h-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center mb-5">
+              <XCircle className="w-6 h-6" />
+            </div>
+
+            <h3 className="text-xl font-bold text-[#1C231F] mb-2">
+              Batalkan Pesanan
+            </h3>
+            <p className="text-xs sm:text-sm text-gray-600 mb-6 leading-relaxed">
+              Apakah Anda yakin ingin membatalkan pesanan{" "}
+              <span className="font-mono font-bold text-[#1C231F]">
+                {orderToCancel.order_number ||
+                  (orderToCancel.id.startsWith("AGW-")
+                    ? orderToCancel.id
+                    : `AGW-${orderToCancel.id.slice(0, 8).toUpperCase()}`)}
+              </span>
+              ?
+            </p>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setOrderToCancel(null)}
+                className="flex-1 py-3 px-4 bg-[#F5F2EB] hover:bg-[#E8E0D5] text-[#1C231F] rounded-xl font-bold text-xs sm:text-sm transition-colors cursor-pointer text-center"
+              >
+                Kembali
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelOrder}
+                className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer text-center"
+              >
+                Ya, Batalkan
               </button>
             </div>
           </div>
