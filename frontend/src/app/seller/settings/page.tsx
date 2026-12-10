@@ -176,6 +176,18 @@ export default function SettingsPage() {
     };
   }, [leafletLoaded, loading, activeTab]);
 
+  useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
+  const tabParam = params.get("tab");
+  if (
+    tabParam === "lokasi" ||
+    tabParam === "keamanan" ||
+    tabParam === "profil"
+  ) {
+    setActiveTab(tabParam);
+  }
+}, []);
+
   const handleLatChange = (val: string) => {
     setLat(val);
     const num = Number(val);

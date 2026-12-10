@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useMemo, type ChangeEvent } from "react";
-import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, MapPin } from "lucide-react";
 import { apiFetch, getProductImageUrl } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 
@@ -19,6 +20,27 @@ interface ProductMedia {
   url?: string;
 }
 
+interface SellerLocation {
+  provinsi: string;
+  kabupaten: string;
+  kecamatan: string;
+  lat: string | number | null;
+  lng: string | number | null;
+}
+
+interface ProfileResponse {
+  success: boolean;
+  data?: {
+    peternak_profile?: {
+      provinsi?: string | null;
+      kabupaten?: string | null;
+      kecamatan?: string | null;
+      lat?: string | number | null;
+      lng?: string | number | null;
+    } | null;
+  };
+}
+
 interface Product {
   id: string;
   name: string;
@@ -33,6 +55,8 @@ interface Product {
   provinsi: string;
   kabupaten: string;
   kecamatan: string;
+  lat?: string | number | null;
+  lng?: string | number | null;
   image_url?: string | null;
   image_urls?: string[];
   media?: ProductMedia[];
@@ -51,9 +75,6 @@ interface ProductForm {
   stock_kg: string;
   min_order_kg: string;
   description: string;
-  provinsi: string;
-  kabupaten: string;
-  kecamatan: string;
 }
 
 const EMPTY_FORM: ProductForm = {
@@ -65,9 +86,14 @@ const EMPTY_FORM: ProductForm = {
   stock_kg: "",
   min_order_kg: "1",
   description: "",
+};
+
+const EMPTY_LOCATION: SellerLocation = {
   provinsi: "",
   kabupaten: "",
   kecamatan: "",
+  lat: null,
+  lng: null,
 };
 
 const JENIS_OPTIONS = ["sapi", "kambing", "ayam"];
@@ -156,7 +182,9 @@ function getGallery(p: Product): string[] {
 }
 
 function prettyCategory(name?: string) {
-  return (name ?? "—").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return (name ?? "—")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 interface SellerOrder {
@@ -177,6 +205,8 @@ export default function InventoryPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [orders, setOrders] = useState<SellerOrder[]>([]);
+  const [sellerLocation, setSellerLocation] =
+    useState<SellerLocation>(EMPTY_LOCATION);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -269,10 +299,34 @@ export default function InventoryPage() {
       apiFetch("/orders")
         .then((r) => (r.ok ? r.json() : { data: [] }))
         .catch(() => ({ data: [] })),
-    ]).then(([catRes, prodRes, ordRes]) => {
+      apiFetch("/profile")
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]).then(([catRes, prodRes, ordRes, profRes]) => {
       setCategories(catRes.data ?? []);
       setProducts(prodRes.data ?? []);
       setOrders(ordRes.data ?? []);
+
+      const profJson = profRes as ProfileResponse | null;
+      const peternak = profJson?.success
+        ? profJson.data?.peternak_profile
+        : null;
+      if (peternak) {
+        setSellerLocation({
+          provinsi: peternak.provinsi || "",
+          kabupaten: peternak.kabupaten || "",
+          kecamatan: peternak.kecamatan || "",
+          lat:
+            peternak.lat !== null && peternak.lat !== undefined
+              ? peternak.lat
+              : null,
+          lng:
+            peternak.lng !== null && peternak.lng !== undefined
+              ? peternak.lng
+              : null,
+        });
+      }
+
       setLoading(false);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -397,9 +451,6 @@ export default function InventoryPage() {
       stock_kg: p.stock_kg,
       min_order_kg: p.min_order_kg,
       description: p.description ?? "",
-      provinsi: p.provinsi,
-      kabupaten: p.kabupaten,
-      kecamatan: p.kecamatan,
     });
     setEditId(p.id);
     setEditProductMedia(p.media ?? []);
@@ -458,6 +509,20 @@ export default function InventoryPage() {
       setFormError("Nama, kategori, harga, dan stok wajib diisi.");
       return;
     }
+
+    const latNum =
+      sellerLocation.lat !== null &&
+      sellerLocation.lat !== "" &&
+      !isNaN(Number(sellerLocation.lat))
+        ? Number(sellerLocation.lat)
+        : null;
+    const lngNum =
+      sellerLocation.lng !== null &&
+      sellerLocation.lng !== "" &&
+      !isNaN(Number(sellerLocation.lng))
+        ? Number(sellerLocation.lng)
+        : null;
+
     setSubmitting(true);
     setSubmitLabel(formMode === "add" ? "Membuat produk..." : "Menyimpan...");
     try {
@@ -470,9 +535,11 @@ export default function InventoryPage() {
         stock_kg: Number(form.stock_kg),
         min_order_kg: Number(form.min_order_kg) || 1,
         description: form.description || null,
-        provinsi: form.provinsi || null,
-        kabupaten: form.kabupaten || null,
-        kecamatan: form.kecamatan || null,
+        provinsi: sellerLocation.provinsi || null,
+        kabupaten: sellerLocation.kabupaten || null,
+        kecamatan: sellerLocation.kecamatan || null,
+        lat: latNum,
+        lng: lngNum,
       };
 
       const res =
@@ -519,17 +586,24 @@ export default function InventoryPage() {
       }
 
       const cat = categories.find((c) => c.id === form.category_id);
+      const mergedResponse = {
+        ...(json.data ?? {}),
+        ...(uploadedProductData ?? {}),
+      };
 
       if (formMode === "add") {
         const newProduct: Product = {
-          ...(json.data ?? {}),
-          ...(uploadedProductData ?? {}),
-          name: (uploadedProductData?.name ?? json.data?.name) || form.name,
+          ...mergedResponse,
+          name: mergedResponse.name || form.name,
           category: cat
             ? { id: cat.id, name: cat.name }
-            : (uploadedProductData?.category ?? json.data?.category),
-          status:
-            (uploadedProductData?.status ?? json.data?.status) || "pending",
+            : mergedResponse.category,
+          provinsi: mergedResponse.provinsi || sellerLocation.provinsi,
+          kabupaten: mergedResponse.kabupaten || sellerLocation.kabupaten,
+          kecamatan: mergedResponse.kecamatan || sellerLocation.kecamatan,
+          lat: mergedResponse.lat ?? latNum,
+          lng: mergedResponse.lng ?? lngNum,
+          status: mergedResponse.status || "pending",
           peternak_profile: { user_id: myId ?? "", nama_peternakan: "" },
         };
         setProducts((prev) => [newProduct, ...prev]);
@@ -542,7 +616,18 @@ export default function InventoryPage() {
           prev.map((p) => {
             if (p.id !== editId) return p;
             if (uploadedProductData) {
-              return { ...p, ...uploadedProductData };
+              return {
+                ...p,
+                ...uploadedProductData,
+                provinsi:
+                  uploadedProductData.provinsi || sellerLocation.provinsi,
+                kabupaten:
+                  uploadedProductData.kabupaten || sellerLocation.kabupaten,
+                kecamatan:
+                  uploadedProductData.kecamatan || sellerLocation.kecamatan,
+                lat: uploadedProductData.lat ?? latNum,
+                lng: uploadedProductData.lng ?? lngNum,
+              };
             }
             return {
               ...p,
@@ -555,6 +640,11 @@ export default function InventoryPage() {
               stock_kg: form.stock_kg,
               min_order_kg: form.min_order_kg,
               description: form.description || null,
+              provinsi: sellerLocation.provinsi,
+              kabupaten: sellerLocation.kabupaten,
+              kecamatan: sellerLocation.kecamatan,
+              lat: latNum,
+              lng: lngNum,
             };
           }),
         );
@@ -615,6 +705,20 @@ export default function InventoryPage() {
       />
     </div>
   );
+
+  const formattedSellerAddress = [
+    sellerLocation.kecamatan,
+    sellerLocation.kabupaten,
+    sellerLocation.provinsi,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  const hasSellerCoords =
+    sellerLocation.lat !== null &&
+    sellerLocation.lat !== "" &&
+    sellerLocation.lng !== null &&
+    sellerLocation.lng !== "";
 
   return (
     <>
@@ -1056,7 +1160,12 @@ export default function InventoryPage() {
             )}
 
             <div className="space-y-3">
-              {field("name", "Nama Produk *", "text", "Kotoran Sapi Fermentasi")}
+              {field(
+                "name",
+                "Nama Produk *",
+                "text",
+                "Kotoran Sapi Fermentasi",
+              )}
 
               <div>
                 <label className="block text-xs font-semibold text-seller-textsecondary mb-1">
@@ -1200,10 +1309,29 @@ export default function InventoryPage() {
                 "Keterangan produk...",
               )}
 
-              <div className="grid grid-cols-3 gap-3">
-                {field("provinsi", "Provinsi", "text", "Jawa Timur")}
-                {field("kabupaten", "Kabupaten", "text", "Malang")}
-                {field("kecamatan", "Kecamatan", "text", "Singosari")}
+              {/* Lokasi otomatis dari Pengaturan Akun & GIS */}
+              <div className="p-3.5 rounded-xl bg-seller-warmbg border border-seller-hairline space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-seller-textprimary">
+                    <MapPin className="w-3.5 h-3.5 text-seller-primary shrink-0" />
+                    Lokasi & Titik GIS Peternakan (Otomatis)
+                  </span>
+                  <Link
+                    href="/seller/settings?tab=lokasi"
+                    className="text-[11px] font-bold text-seller-primary hover:underline shrink-0"
+                  >
+                    Atur di Pengaturan
+                  </Link>
+                </div>
+                <p className="text-xs font-medium text-seller-textprimary">
+                  {formattedSellerAddress ||
+                    "Lokasi belum diatur di profil akun"}
+                </p>
+                {hasSellerCoords && (
+                  <p className="text-[11px] text-seller-textsecondary font-tabular">
+                    Koordinat GIS: {sellerLocation.lat}, {sellerLocation.lng}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -1347,6 +1475,10 @@ export default function InventoryPage() {
           const gallery = getGallery(viewProduct);
           const activeImg = gallery[viewImageIdx] ?? gallery[0] ?? null;
           const st = statusInfo(viewProduct.status);
+          const displayAddress =
+            [viewProduct.kecamatan, viewProduct.kabupaten, viewProduct.provinsi]
+              .filter(Boolean)
+              .join(", ") || formattedSellerAddress;
 
           return (
             <div
@@ -1368,7 +1500,9 @@ export default function InventoryPage() {
                       <span
                         className={`flex items-center gap-1.5 text-[10px] font-bold tracking-wider ${st.color}`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${st.dot}`}
+                        />
                         {st.label}
                       </span>
                     </div>
@@ -1439,7 +1573,8 @@ export default function InventoryPage() {
                       Stok Tersedia
                     </span>
                     <span className="text-sm font-bold text-seller-textprimary font-tabular">
-                      {getEffectiveStock(viewProduct).toLocaleString("id-ID")} kg
+                      {getEffectiveStock(viewProduct).toLocaleString("id-ID")}{" "}
+                      kg
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-seller-warmbg border border-seller-hairline">
@@ -1478,13 +1613,7 @@ export default function InventoryPage() {
                       Lokasi
                     </span>
                     <span className="text-seller-textprimary font-medium">
-                      {[
-                        viewProduct.kecamatan,
-                        viewProduct.kabupaten,
-                        viewProduct.provinsi,
-                      ]
-                        .filter(Boolean)
-                        .join(", ") || "—"}
+                      {displayAddress || "—"}
                     </span>
                   </div>
                 </div>
