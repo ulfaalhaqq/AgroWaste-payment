@@ -3,10 +3,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Leaf, Recycle, ShieldCheck, ArrowUpRight, Sprout } from "lucide-react";
+import { Leaf, Recycle, ArrowUpRight } from "lucide-react";
 import ImpactCalculator from "@/components/public/ImpactCalculator";
 import { Marquee } from "@/components/public/Marquee";
-import ImageSlider from "@/components/public/ImageSlider";
 import FeaturedProducts from "@/components/public/FeaturedProducts";
 import MapCn, { SellerInfo } from "@/components/public/MapCn";
 import { apiFetch } from "@/lib/api";
@@ -33,7 +32,7 @@ interface ProductApiItem {
 }
 
 function getDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 6371; // Earth radius in km
+  const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;
   const a =
@@ -46,7 +45,7 @@ function getDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   return R * c;
 }
 
-export default function LandingPage() {
+export default function HomePage() {
   const router = useRouter();
   const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
   const [sellers, setSellers] = useState<SellerInfo[]>([]);
@@ -88,6 +87,7 @@ export default function LandingPage() {
   const treesCount = impactData
     ? impactData.equivalent_trees.toLocaleString("id-ID")
     : "—";
+
   const activeSellers = impactData
     ? impactData.active_sellers_count >= 1000
       ? {
@@ -101,7 +101,6 @@ export default function LandingPage() {
         }
     : { value: "—" };
 
-  // page title — must be set client-side
   useEffect(() => {
     document.title = "Beranda Utama | AgroWaste";
   }, []);
@@ -159,7 +158,6 @@ export default function LandingPage() {
     requestLocation();
   }, []);
 
-  // sort sellers by proximity
   const sortedSellers = useMemo(() => {
     if (!userCoords) return sellers;
 
@@ -178,7 +176,6 @@ export default function LandingPage() {
     <div className="flex-1 flex flex-col bg-land-bg">
       {/* Hero Section */}
       <section className="relative bg-land-bg overflow-hidden lg:min-h-[90dvh] flex items-center">
-        {/* decorative cow photo — desktop only */}
         <div
           className="hidden lg:block absolute inset-y-0 right-0 w-[55%] pointer-events-none select-none"
           aria-hidden="true"
@@ -200,12 +197,10 @@ export default function LandingPage() {
               className="w-full h-full object-cover object-center"
               loading="eager"
             />
-            {/* Earthy warm tint — harmonises photo with #FBFAF7 palette */}
             <div className="absolute inset-0 bg-[#F0EDE6] opacity-25 mix-blend-multiply pointer-events-none" />
           </div>
         </div>
 
-        {/* text content, left column */}
         <div className="relative z-10 w-full px-4 sm:px-6 md:px-10 lg:px-16 pt-28 md:pt-3 pb-8 md:pb-12 max-w-7xl mx-auto">
           <div className="lg:max-w-[52%]">
             <p className="text-land-muted font-medium text-base md:text-lg mb-8 hero-fade-up">
@@ -236,24 +231,23 @@ export default function LandingPage() {
                 } as React.CSSProperties
               }
             >
-              Kami bantu jualkan.
+              Kelola kebutuhan Anda.
             </p>
 
             <p
               className="text-land-muted text-lg leading-relaxed max-w-lg mb-12 hero-fade-up"
               style={{ animationDelay: "220ms" } as React.CSSProperties}
             >
-              Hubungkan kotoran ternak dan hasil olahan pupukmu dengan
-              petani yang butuh pupuk organik berkualitas.
+              Cari pupuk organik berkualitas dari peternak terdekat dan
+              pantau status pesanan Anda langsung di platform AgroWaste.
             </p>
 
-            {/* CTAs */}
             <div
               className="flex flex-wrap gap-4 hero-fade-up"
               style={{ animationDelay: "300ms" } as React.CSSProperties}
             >
-              <Link href="/register?role=penjual" className="btn-clay-primary">
-                Mulai Jual Limbah
+              <Link href="/marketplace" className="btn-clay-primary">
+                Cari Pupuk Organik
                 <svg
                   className="w-4 h-4 shrink-0"
                   fill="none"
@@ -268,8 +262,8 @@ export default function LandingPage() {
                   />
                 </svg>
               </Link>
-              <Link href="/marketplace" className="btn-clay-secondary">
-                Cari Pupuk Organik
+              <Link href="/pesanan" className="btn-clay-secondary">
+                Pesanan Saya
               </Link>
             </div>
           </div>
@@ -281,10 +275,8 @@ export default function LandingPage() {
       {/* Mission Section */}
       <section className="py-10 md:py-12 px-4 sm:px-6 max-w-7xl mx-auto w-full">
         <div className="bg-land-ink rounded-[32px] p-5 sm:p-8 md:p-16 flex flex-col gap-12 shadow-[0_8px_32px_rgba(44,57,48,0.15)] relative overflow-hidden">
-          {/* Decorative background element */}
           <div className="absolute -top-24 -right-24 w-96 h-96 bg-land-secondary opacity-30 rounded-full blur-3xl pointer-events-none" />
 
-          {/* Top Row: Mission Header & Description */}
           <div className="flex flex-col lg:flex-row justify-between items-start gap-8 w-full relative z-10">
             <div className="w-full lg:w-[48%]">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-land-bg text-xs font-bold tracking-widest uppercase mb-6 backdrop-blur-md border border-white/5">
@@ -310,9 +302,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* 5-card layout */}
           <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 relative z-10 mt-4 lg:items-center">
-            {/* Card 1 */}
             <div className="w-full h-[200px] md:h-[280px] rounded-[32px] overflow-hidden relative shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md flex items-center justify-center">
               <img
                 src="/farm-card.jpeg"
@@ -325,7 +315,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Card 2: stats */}
             <div className="w-full h-[240px] md:h-[340px] flex flex-col gap-4">
               <div className="bg-white border border-land-cream rounded-[24px] p-5 flex-1 flex flex-col justify-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
                 <div className="text-3xl font-bold text-land-ink font-land-heading font-tabular flex items-center">
@@ -359,7 +348,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Card 3 */}
             <div className="w-full h-[280px] md:h-[400px] rounded-[32px] overflow-hidden relative group shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
               <img
                 src="/auth-bg.jpeg"
@@ -375,7 +363,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Card 4 */}
             <div className="w-full h-[240px] md:h-[340px] rounded-[32px] bg-land-ink p-6 flex flex-col justify-between relative overflow-hidden shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md group cursor-pointer border border-white/5">
               <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
               <div className="relative z-10">
@@ -399,7 +386,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Card 5 */}
             <div className="w-full h-[200px] md:h-[280px] rounded-[32px] overflow-hidden relative group shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md flex flex-col justify-center items-center p-6 text-center">
               <img
                 src="/petani-semprot.jpg"
@@ -440,7 +426,6 @@ export default function LandingPage() {
           </div>
 
           <div className="flex flex-col lg:flex-row gap-6">
-            {/* Map Container */}
             <div className="w-full lg:w-2/3 h-[450px] md:h-[520px] bg-[#000000] rounded-[32px] border border-white/10 relative overflow-hidden group shadow-clay">
               <MapCn
                 userCoords={userCoords}
@@ -451,9 +436,7 @@ export default function LandingPage() {
               />
             </div>
 
-            {/* Stats Sidebar */}
             <div className="w-full lg:w-1/3 flex flex-col gap-6">
-              {/* Geolocation Status Card */}
               <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-[24px] p-6 flex flex-col justify-between relative overflow-hidden group">
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-[11px] font-bold text-white/60 uppercase tracking-widest">
@@ -491,6 +474,7 @@ export default function LandingPage() {
                       peternak terdekat.
                     </p>
                     <button
+                      type="button"
                       onClick={requestLocation}
                       className="px-3.5 py-2 bg-land-accent hover:bg-land-accent-hover text-white rounded-xl text-xs font-bold transition-colors cursor-pointer shadow-sm"
                     >
@@ -500,7 +484,6 @@ export default function LandingPage() {
                 )}
               </div>
 
-              {/* Nearest Sellers List */}
               <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-[24px] p-6 flex-1 flex flex-col justify-start overflow-hidden min-h-[280px]">
                 <span className="text-[11px] font-bold text-white/60 uppercase tracking-widest mb-4 block">
                   Peternak Terdekat
@@ -568,7 +551,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Impact Calculator */}
       <ImpactCalculator />
     </div>
   );
