@@ -18,8 +18,7 @@ class WalletController extends Controller
     public function __construct(
         protected WalletService $walletService,
         protected PaymentService $paymentService,
-    ) 
-    {
+    ) {
     }
 
     /**
@@ -126,21 +125,32 @@ class WalletController extends Controller
     public function adminProcess(Request $request, string $id): JsonResponse
     {
         $request->validate([
-            'status' => ['required', 'string', 'in:selesai,ditolak'],
-            'admin_note' => ['nullable', 'string', 'max:255'],
+            'status'         => ['required', 'string', 'in:selesai,ditolak'],
+            'admin_note'     => ['nullable', 'string', 'max:255'],
+            'transfer_proof' => ['required_if:status,selesai', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'transfer_proof.required_if' => 'Bukti transfer wajib diunggah jika penarikan disetujui.',
+            'transfer_proof.image'       => 'File bukti transfer harus berupa gambar.',
+            'transfer_proof.max'         => 'Ukuran gambar bukti transfer maksimal 2MB.',
         ]);
 
         try {
+            $proofPath = null;
+            if ($request->hasFile('transfer_proof')) {
+                $proofPath = $request->file('transfer_proof')->store('withdrawal_proofs', 'public');
+            }
+
             $withdrawal = $this->walletService->processWithdrawal(
                 $id,
                 $request->status,
                 $request->admin_note,
+                $proofPath,
             );
 
             return response()->json([
                 'success' => true,
                 'message' => 'Status penarikan berhasil diperbarui.',
-                'data' => $withdrawal,
+                'data'    => $withdrawal,
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -211,4 +221,4 @@ class WalletController extends Controller
             'data' => ['snap_token' => $snapToken],
         ]);
     }
-}
+}   

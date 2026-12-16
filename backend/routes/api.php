@@ -30,7 +30,7 @@ Route::prefix('v1')->group(function () {
             'data' => ['phone' => $phone]
         ]);
     });
-    
+
     //rekening admin AgroWaste
     Route::get('/config/admin-bank', [\App\Http\Controllers\Api\PublicConfigController::class, 'adminBankAccount']);
 
@@ -66,6 +66,7 @@ Route::prefix('v1')->group(function () {
 
             Route::put('/{id}/process', [\App\Http\Controllers\Api\OrderController::class, 'processBySeller']); // Peternak memproses pesanan (terima/tolak)
             Route::put('/{id}/complete', [\App\Http\Controllers\Api\OrderController::class, 'completeByBuyer']);  // Pembeli mengonfirmasi barang diterima
+            Route::put('/{id}/cancel', [\App\Http\Controllers\Api\OrderController::class, 'cancelByBuyer']);     // Pembeli membatalkan pesanan
         });
 
         // Cart Routes (Hanya untuk user yang sudah login)
@@ -97,7 +98,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/analytics', [\App\Http\Controllers\Api\AdminController::class, 'getAnalytics']);
             Route::get('/platform-revenue', [\App\Http\Controllers\Api\AdminController::class, 'platformRevenue']); // Pendapatan platform (fee transaksi & biaya penarikan)
             Route::get('/withdrawals', [\App\Http\Controllers\Api\WalletController::class, 'adminIndex']);
-            Route::put('/withdrawals/{id}/process', [\App\Http\Controllers\Api\WalletController::class, 'adminProcess']);
+            Route::match(['put', 'post'], '/withdrawals/{id}/process', [\App\Http\Controllers\Api\WalletController::class, 'adminProcess']);
             Route::put('/orders/{orderId}/confirm-manual-payment', [\App\Http\Controllers\Api\AdminPaymentController::class, 'confirmManualPayment']);
             Route::put('/shipments/{shipmentId}/confirm-cod', [\App\Http\Controllers\Api\WalletController::class, 'confirmCodSettlement']);
             Route::put('/shipments/{shipmentId}/warn-cod', [\App\Http\Controllers\Api\WalletController::class, 'warnLateCodDeposit']);

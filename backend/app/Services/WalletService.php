@@ -15,12 +15,6 @@ use Illuminate\Support\Str;
 
 class WalletService
 {
-    // Semua nilai berikut dulu hardcoded sebagai class constant di sini
-    // DAN terpisah lagi di PaymentService — duplikasi yang gampang jadi
-    // tidak sinkron kalau salah satu diubah tapi yang lain lupa. Sekarang
-    // semua baca dari config/agrowaste.php (sumbernya .env), jadi ganti
-    // .env otomatis konsisten di seluruh sistem (QRIS/Manual/Wallet/COD).
-
     protected static function minWithdrawal(): float
     {
         return config('agrowaste.withdrawal.minimum');
@@ -43,18 +37,12 @@ class WalletService
 
     /**
      * Catat mutasi transaksi wallet.
-     *
-     * Jenis (type) yang dipakai:
-     *  - 'topup'      : kredit dari top up atau pengembalian dana
-     *  - 'income'     : kredit penghasilan (penjualan, ongkir)
-     *  - 'payment'    : debit pembayaran (checkout wallet, fee platform)
-     *  - 'withdrawal' : debit penarikan saldo
      */
     public function recordTransaction(string $userId, string $type, float $amount, ?string $description = null, string $status = 'success'): WalletTransaction
     {
         return WalletTransaction::create([
             'user_id'     => $userId,
-            'type'        => $type,         // 'topup', 'withdrawal', 'payment', 'income'
+            'type'        => $type,
             'amount'      => $amount,
             'description' => $description,
             'status'      => $status,
@@ -62,8 +50,7 @@ class WalletService
     }
 
     /**
-     * Ambil saldo wallet user. Kalau belum pernah ada transaksi masuk,
-     * otomatis dianggap 0 (wallet dibuat on-demand, bukan saat registrasi).
+     * Ambil saldo wallet user.
      */
     public function getBalance(User $user): float
     {
@@ -74,11 +61,7 @@ class WalletService
     /**
      * Ajukan penarikan saldo.
      *
-     * Aturan:
-     * - Minimal Rp 20.000
-     * - Jeda minimal 24 jam sejak penarikan terakhir (status pending/diproses/selesai)
-     * - Penarikan pertama dalam sebulan gratis, penarikan berikutnya kena fee tetap Rp 2.500
-     * @throws \Exception jika salah satu aturan di atas dilanggar atau saldo tidak cukup
+     * @throws \Exception
      */
     public function requestWithdrawal(User $user, float $amount, string $bankName, string $bankAccountNumber, string $bankAccountName): Withdrawal
     {
@@ -91,7 +74,6 @@ class WalletService
             throw new \Exception('Saldo tidak mencukupi.');
         }
 
-        // Cek jeda minimal 24 jam dari penarikan terakhir yang masih berjalan/selesai
         $lastWithdrawal = Withdrawal::where('user_id', $user->id)
             ->whereIn('status', ['pending', 'diproses', 'selesai'])
             ->latest('created_at')
@@ -105,7 +87,6 @@ class WalletService
             }
         }
 
-        // Penarikan pertama dalam bulan berjalan gratis, selanjutnya kena fee
         $withdrawalCountThisMonth = Withdrawal::where('user_id', $user->id)
             ->whereIn('status', ['pending', 'diproses', 'selesai'])
             ->whereMonth('created_at', now()->month)
@@ -132,10 +113,8 @@ class WalletService
                 'status' => 'pending',
             ]);
 
-            // Saldo langsung dikurangi begitu request diajukan, supaya tidak bisa dipakai lagi untuk request lain sebelum diproses admin.
             $wallet->decrement('balance', $amount);
 
-            // Catat mutasi penarikan
             $this->recordTransaction(
                 (string) $user->id,
                 'withdrawal',
@@ -159,26 +138,27 @@ class WalletService
 
     /**
      * Admin memproses (menyelesaikan atau menolak) permintaan penarikan.
-     * Kalau ditolak, saldo dikembalikan ke wallet user.
      *
-     * @throws \Exception jika withdrawal sudah pernah diproses sebelumnya
+     * @throws \Exception
      */
-    public function processWithdrawal(string $withdrawalId, string $status, ?string $adminNote = null): Withdrawal
-    {
+    public function processWithdrawal(
+        string $withdrawalId,
+        string $status,
+        ?string $adminNote = null,
+        ?string $transferProofPath = null
+    ): Withdrawal {
         $withdrawal = Withdrawal::findOrFail($withdrawalId);
 
         if ($withdrawal->status !== 'pending') {
             throw new \Exception('Penarikan ini sudah diproses sebelumnya dan tidak dapat diubah lagi.');
         }
 
-        return DB::transaction(function () use ($withdrawal, $status, $adminNote) {
+        return DB::transaction(function () use ($withdrawal, $status, $adminNote, $transferProofPath) {
             if ($status === 'ditolak') {
                 $wallet = Wallet::where('user_id', $withdrawal->user_id)->first();
                 if ($wallet) {
                     $wallet->increment('balance', $withdrawal->amount);
 
-                    // Catat pengembalian saldo karena penarikan ditolak
-                    // (nominal di-cast ke float karena strict_types aktif)
                     $this->recordTransaction(
                         (string) $withdrawal->user_id,
                         'topup',
@@ -187,25 +167,24 @@ class WalletService
                     );
                 }
 
-                // Batalkan pencatatan fee kalau sempat tercatat
                 PlatformRevenue::where('withdrawal_id', $withdrawal->id)->delete();
             }
 
             $withdrawal->update([
-                'status' => $status,
-                'admin_note' => $adminNote,
-                'processed_at' => now(),
+                'status'              => $status,
+                'admin_note'          => $adminNote,
+                'transfer_proof_path' => $status === 'selesai' ? $transferProofPath : null,
+                'processed_at'        => now(),
             ]);
 
-            return $withdrawal;
+            return $withdrawal->fresh();
         });
     }
 
     /**
      * Kurir mengunggah bukti setoran cash COD ke rekening admin.
-     * Status berubah jadi "menunggu_verifikasi", menunggu admin cek.
      *
-     * @throws \Exception jika shipment tidak dalam status yang tepat
+     * @throws \Exception
      */
     public function uploadCodProof(Shipment $shipment, string $proofPath): Shipment
     {
@@ -222,11 +201,9 @@ class WalletService
     }
 
     /**
-     * Admin memverifikasi setoran COD dari kurir. Setelah dikonfirmasi,
-     * BARU wallet peternak/penjual (95% subtotal) dan kurir (100% ongkir)
-     * dikreditkan sekaligus.
-     * 
-     * @throws \Exception jika shipment/order tidak valid untuk diproses
+     * Admin memverifikasi setoran COD dari kurir.
+     *
+     * @throws \Exception
      */
     public function confirmCodSettlement(Shipment $shipment): void
     {
@@ -240,7 +217,6 @@ class WalletService
         }
 
         DB::transaction(function () use ($shipment, $order) {
-            // Kredit wallet peternak (95% dari subtotal produk)
             $feeAdmin = round(((float) $order->subtotal_produk) * self::feePercent() / 100, 2);
             $saldoPenjual = ((float) $order->subtotal_produk) - $feeAdmin;
 
@@ -250,7 +226,6 @@ class WalletService
             );
             $sellerWallet->increment('balance', $saldoPenjual);
 
-            // Catat mutasi penghasilan untuk peternak
             $this->recordTransaction(
                 (string) $order->peternak_id,
                 'income',
@@ -266,7 +241,6 @@ class WalletService
                 'amount' => $feeAdmin,
             ]);
 
-            // Kredit wallet kurir (100% ongkir)
             $courierUserId = $shipment->logistikProfile->user_id ?? null;
             if ($courierUserId && (float) $order->ongkir > 0) {
                 $courierWallet = Wallet::firstOrCreate(
@@ -275,7 +249,6 @@ class WalletService
                 );
                 $courierWallet->increment('balance', (float) $order->ongkir);
 
-                // Catat mutasi ongkir untuk kurir
                 $this->recordTransaction(
                     (string) $courierUserId,
                     'income',
@@ -289,7 +262,7 @@ class WalletService
     }
 
     /**
-     * Admin mencatat bahwa peringatan sudah dikirim ke kurir yang telat menyetor COD. 
+     * Admin mencatat bahwa peringatan sudah dikirim ke kurir yang telat menyetor COD.
      */
     public function warnLateCodDeposit(Shipment $shipment): void
     {
