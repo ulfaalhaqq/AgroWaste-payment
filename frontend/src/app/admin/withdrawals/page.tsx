@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   CheckCircle,
@@ -8,12 +8,19 @@ import {
   ChevronUp,
   Clock,
   Copy,
+  ExternalLink,
+  FileCheck2,
+  ImagePlus,
   RefreshCw,
   Search,
+  Trash2,
   Wallet,
+  X,
   XCircle,
+  ZoomIn,
 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getProductImageUrl } from "@/lib/api";
+import { getToken } from "@/lib/auth";
 
 type WithdrawalStatus = "pending" | "diproses" | "selesai" | "ditolak";
 type Tab = "Semua" | "Menunggu" | "Selesai" | "Ditolak";
@@ -29,6 +36,9 @@ interface AdminWithdrawal {
   bank_account_name: string;
   status: WithdrawalStatus;
   admin_note: string | null;
+  transfer_proof_url?: string | null;
+  proof_image_url?: string | null;
+  bukti_transfer_url?: string | null;
   created_at: string;
   processed_at?: string | null;
   user?: {
@@ -39,6 +49,8 @@ interface AdminWithdrawal {
 }
 
 const ITEMS_PER_PAGE = 5;
+const MAX_PROOF_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 function formatRupiah(n: string | number) {
   return new Intl.NumberFormat("id-ID", {
@@ -98,6 +110,19 @@ function roleLabel(role?: string) {
   }
 }
 
+function resolveProofImage(w: AdminWithdrawal): string | null {
+  const raw =
+    w.transfer_proof_url ??
+    w.proof_image_url ??
+    w.bukti_transfer_url ??
+    null;
+  if (!raw) return null;
+  if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("data:")) {
+    return raw;
+  }
+  return getProductImageUrl(raw);
+}
+
 const isWaiting = (w: AdminWithdrawal) =>
   w.status === "pending" || w.status === "diproses";
 
@@ -121,8 +146,13 @@ export default function AdminWithdrawalsPage() {
   const [target, setTarget] = useState<AdminWithdrawal | null>(null);
   const [action, setAction] = useState<Action>("approve");
   const [note, setNote] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const fetchAll = useCallback(async () => {
     setRefreshing(true);
@@ -150,6 +180,14 @@ export default function AdminWithdrawalsPage() {
   useEffect(() => {
     setCurrentPage(1);
   }, [tab, search]);
+
+  useEffect(() => {
+    return () => {
+      if (proofPreview) {
+        URL.revokeObjectURL(proofPreview);
+      }
+    };
+  }, [proofPreview]);
 
   const waitingList = items.filter(isWaiting);
   const doneList = items.filter((w) => w.status === "selesai");
@@ -182,6 +220,7 @@ export default function AdminWithdrawalsPage() {
         w.bank_name,
         w.bank_account_number,
         w.bank_account_name,
+        w.admin_note,
       ]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(query));
@@ -214,17 +253,63 @@ export default function AdminWithdrawalsPage() {
     }
   };
 
+  const clearProofFile = () => {
+    if (proofPreview) {
+      URL.revokeObjectURL(proofPreview);
+    }
+    setProofFile(null);
+    setProofPreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setModalError("Format foto harus JPG, PNG, atau WEBP.");
+      clearProofFile();
+      return;
+    }
+
+    if (file.size > MAX_PROOF_SIZE_BYTES) {
+      setModalError("Ukuran foto bukti transfer maksimal 5 MB.");
+      clearProofFile();
+      return;
+    }
+
+    setModalError(null);
+    if (proofPreview) {
+      URL.revokeObjectURL(proofPreview);
+    }
+    setProofFile(file);
+    setProofPreview(URL.createObjectURL(file));
+  };
+
   const openModal = (w: AdminWithdrawal, act: Action) => {
     setTarget(w);
     setAction(act);
     setNote("");
+    clearProofFile();
     setModalError(null);
+  };
+
+  const closeModal = () => {
+    if (processing) return;
+    clearProofFile();
+    setTarget(null);
   };
 
   const submitProcess = async () => {
     if (!target) return;
     const trimmed = note.trim();
 
+    if (action === "approve" && !proofFile) {
+      setModalError("Wajib mengunggah foto bukti transfer terlebih dahulu.");
+      return;
+    }
     if (action === "reject" && trimmed.length < 3) {
       setModalError("Isi alasan penolakan (minimal 3 karakter).");
       return;
@@ -237,13 +322,35 @@ export default function AdminWithdrawalsPage() {
     setProcessing(true);
     setModalError(null);
     try {
-      const res = await apiFetch(`/admin/withdrawals/${target.id}/process`, {
-        method: "PUT",
-        body: JSON.stringify({
-          status: action === "approve" ? "selesai" : "ditolak",
-          admin_note: trimmed || null,
-        }),
-      });
+      let res: Response;
+
+      if (action === "approve" && proofFile) {
+        const formData = new FormData();
+        formData.append("status", "selesai");
+        if (trimmed) {
+          formData.append("admin_note", trimmed);
+        }
+        formData.append("transfer_proof", proofFile);
+
+        const apiBase =
+          process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+        const token = getToken();
+
+        res = await fetch(`${apiBase}/admin/withdrawals/${target.id}/process`, {
+          method: "PUT",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: formData,
+        });
+      } else {
+        res = await apiFetch(`/admin/withdrawals/${target.id}/process`, {
+          method: "PUT",
+          body: JSON.stringify({
+            status: "ditolak",
+            admin_note: trimmed || null,
+          }),
+        });
+      }
+
       const json = await res.json().catch(() => null);
 
       if (!res.ok || !json?.success) {
@@ -255,9 +362,10 @@ export default function AdminWithdrawalsPage() {
         type: "success",
         text:
           action === "approve"
-            ? `Penarikan ${target.user?.name ?? ""} ditandai selesai.`
+            ? `Penarikan ${target.user?.name ?? ""} ditandai selesai dengan bukti transfer.`
             : `Penarikan ${target.user?.name ?? ""} ditolak dan saldo dikembalikan.`,
       });
+      clearProofFile();
       setTarget(null);
       fetchAll();
     } catch {
@@ -468,6 +576,7 @@ export default function AdminWithdrawalsPage() {
                 const name = w.user?.name ?? "Pengguna";
                 const itemNumber =
                   (currentPage - 1) * ITEMS_PER_PAGE + index + 1;
+                const proofImgUrl = resolveProofImage(w);
 
                 return (
                   <div
@@ -479,7 +588,6 @@ export default function AdminWithdrawalsPage() {
                       className="px-5 py-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-50/50 transition-colors select-none"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        {/* Nomor List Tajam/Kontras */}
                         <span className="text-xs font-extrabold text-gray-900 w-5 text-center shrink-0">
                           {itemNumber}.
                         </span>
@@ -533,7 +641,9 @@ export default function AdminWithdrawalsPage() {
                             </div>
                             <div className="flex justify-between items-baseline pt-1.5 border-t border-black/10">
                               <span className="font-bold text-gray-700">
-                                Harus ditransfer
+                                {w.status === "selesai"
+                                  ? "Nominal ditransfer"
+                                  : "Harus ditransfer"}
                               </span>
                               <span className="text-base font-bold text-admin-primary font-tabular">
                                 {formatRupiah(w.net_amount)}
@@ -577,6 +687,144 @@ export default function AdminWithdrawalsPage() {
                           </div>
                         </div>
 
+                        {/* Bukti Transfer Foto & Detail dari Admin (saat status selesai) */}
+                        {w.status === "selesai" && (
+                          <div className="px-5 pb-4">
+                            <div className="rounded-xl bg-green-50/70 border border-green-200/80 p-4 text-xs space-y-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 font-bold text-green-800">
+                                  <FileCheck2 className="w-4 h-4 text-green-700 shrink-0" />
+                                  <span>Bukti Transfer Admin</span>
+                                </div>
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-green-100 text-green-800">
+                                  Terkonfirmasi
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-2 border-t border-green-200/70">
+                                {/* Preview Foto Bukti Transfer */}
+                                <div className="sm:col-span-5">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-green-800 block mb-1.5">
+                                    Foto Bukti Transfer
+                                  </span>
+                                  {proofImgUrl ? (
+                                    <div className="group relative rounded-lg overflow-hidden border border-green-300 bg-white">
+                                      <img
+                                        src={proofImgUrl}
+                                        alt={`Bukti transfer ${name}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setLightboxUrl(proofImgUrl);
+                                        }}
+                                        className="w-full h-36 object-cover cursor-zoom-in transition-transform group-hover:scale-[1.02]"
+                                      />
+                                      <div className="flex items-center justify-between px-2.5 py-1.5 bg-white border-t border-green-200/70 text-[11px]">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setLightboxUrl(proofImgUrl);
+                                          }}
+                                          className="inline-flex items-center gap-1 font-bold text-green-800 hover:text-green-950"
+                                        >
+                                          <ZoomIn className="w-3.5 h-3.5" />
+                                          Perbesar
+                                        </button>
+                                        <a
+                                          href={proofImgUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="inline-flex items-center gap-1 font-semibold text-gray-600 hover:text-gray-900"
+                                        >
+                                          Buka Tab
+                                          <ExternalLink className="w-3 h-3" />
+                                        </a>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="h-32 rounded-lg border border-dashed border-green-300 bg-white/70 flex items-center justify-center text-center px-3 text-[11px] text-green-800/70">
+                                      Foto bukti transfer tidak tersedia
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Detail Transfer Admin */}
+                                <div className="sm:col-span-7 space-y-2 text-[11px]">
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <div>
+                                      <span className="text-green-700/80 block">
+                                        Nominal Ditransfer
+                                      </span>
+                                      <span className="font-bold text-gray-900 font-tabular">
+                                        {formatRupiah(w.net_amount)}
+                                      </span>
+                                    </div>
+                                    <div>
+                                      <span className="text-green-700/80 block">
+                                        Waktu Konfirmasi
+                                      </span>
+                                      <span className="font-semibold text-gray-900">
+                                        {w.processed_at
+                                          ? formatDate(w.processed_at)
+                                          : "-"}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div>
+                                    <span className="text-green-700/80 block">
+                                      Rekening Penerima
+                                    </span>
+                                    <span className="font-semibold text-gray-900">
+                                      {w.bank_name} · {w.bank_account_number}{" "}
+                                      (a.n. {w.bank_account_name})
+                                    </span>
+                                  </div>
+
+                                  <div>
+                                    <div className="flex items-center justify-between gap-2 mb-1">
+                                      <span className="text-[10px] font-bold uppercase tracking-wider text-green-800">
+                                        Catatan Admin
+                                      </span>
+                                      {w.admin_note && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleCopy(
+                                              `${w.id}-proof`,
+                                              w.admin_note!,
+                                            );
+                                          }}
+                                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-800 hover:text-green-950"
+                                        >
+                                          {copiedKey === `${w.id}-proof` ? (
+                                            <>
+                                              <Check className="w-3 h-3" />
+                                              Tersalin
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Copy className="w-3 h-3" />
+                                              Salin
+                                            </>
+                                          )}
+                                        </button>
+                                      )}
+                                    </div>
+                                    <p className="text-xs font-medium text-gray-900 bg-white/80 border border-green-200/60 rounded-lg px-3 py-2 leading-relaxed">
+                                      {w.admin_note?.trim()
+                                        ? w.admin_note
+                                        : "Transfer telah dikonfirmasi selesai oleh Admin AgroWaste."}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="px-5 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="text-[11px] text-gray-500 space-y-0.5">
                             <div>Diajukan {formatDate(w.created_at)}</div>
@@ -588,9 +836,11 @@ export default function AdminWithdrawalsPage() {
                             {!isWaiting(w) && w.processed_at && (
                               <div>Diproses {formatDate(w.processed_at)}</div>
                             )}
-                            {w.admin_note && (
+                            {w.status !== "selesai" && w.admin_note && (
                               <div className="text-gray-700">
-                                Catatan: {w.admin_note}
+                                {w.status === "ditolak"
+                                  ? `Alasan penolakan: ${w.admin_note}`
+                                  : `Catatan: ${w.admin_note}`}
                               </div>
                             )}
                           </div>
@@ -694,8 +944,8 @@ export default function AdminWithdrawalsPage() {
                     desc: "Transfer sebesar nominal “Harus ditransfer” (sudah dipotong biaya admin) lewat bank Anda.",
                   },
                   {
-                    title: "Tandai selesai",
-                    desc: "Klik Setujui setelah transfer berhasil. Penarikan ditutup dan tidak bisa diubah lagi.",
+                    title: "Upload bukti & tandai selesai",
+                    desc: "Unggah foto bukti transfer (struk/mutasi) pada modal Setujui agar tersimpan di riwayat penarikan.",
                   },
                   {
                     title: "Atau tolak",
@@ -722,6 +972,7 @@ export default function AdminWithdrawalsPage() {
         </div>
       </div>
 
+      {/* Modal Setujui / Tolak */}
       {target && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-black/10 overflow-hidden flex flex-col max-h-[92vh] shadow-xl">
@@ -731,7 +982,7 @@ export default function AdminWithdrawalsPage() {
               </h3>
               <button
                 type="button"
-                onClick={() => setTarget(null)}
+                onClick={closeModal}
                 disabled={processing}
                 className="text-gray-500 hover:text-gray-900"
               >
@@ -773,7 +1024,7 @@ export default function AdminWithdrawalsPage() {
 
               <p className="text-xs text-gray-600 leading-relaxed">
                 {action === "approve"
-                  ? "Pastikan Anda sudah mentransfer dana ke rekening di atas. Setelah disetujui, status menjadi Selesai dan tidak bisa diubah lagi."
+                  ? "Pastikan Anda sudah mentransfer dana ke rekening di atas dan unggah foto bukti transfer sebagai verifikasi."
                   : "Saldo akan dikembalikan penuh ke pengguna dan biaya admin dibatalkan. Alasan penolakan akan terlihat oleh pengguna."}
               </p>
 
@@ -783,10 +1034,78 @@ export default function AdminWithdrawalsPage() {
                 </div>
               )}
 
+              {/* Wajib Upload Foto Bukti Transfer saat Setujui */}
+              {action === "approve" && (
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Foto bukti transfer <span className="text-red-600">*</span>
+                  </label>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+
+                  {!proofPreview ? (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={processing}
+                      className="w-full rounded-xl border-2 border-dashed border-black/15 hover:border-admin-primary bg-gray-50/70 hover:bg-admin-primary-light/20 px-4 py-6 flex flex-col items-center justify-center gap-1.5 text-center transition-colors cursor-pointer"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-white border border-black/10 text-admin-primary flex items-center justify-center shadow-xs">
+                        <ImagePlus className="w-4 h-4" />
+                      </div>
+                      <span className="text-xs font-bold text-gray-800">
+                        Klik untuk pilih foto bukti transfer
+                      </span>
+                      <span className="text-[11px] text-gray-500">
+                        JPG, PNG, atau WEBP (maks. 5 MB)
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="rounded-xl border border-black/10 overflow-hidden bg-gray-50">
+                      <img
+                        src={proofPreview}
+                        alt="Preview bukti transfer"
+                        className="w-full max-h-48 object-contain bg-black/5"
+                      />
+                      <div className="px-3 py-2 bg-white border-t border-black/10 flex items-center justify-between gap-2 text-xs">
+                        <span className="truncate text-gray-700 font-medium">
+                          {proofFile?.name}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={processing}
+                            className="text-xs font-bold text-admin-primary hover:underline"
+                          >
+                            Ganti
+                          </button>
+                          <button
+                            type="button"
+                            onClick={clearProofFile}
+                            disabled={processing}
+                            className="p-1 text-red-600 hover:bg-red-50 rounded-md"
+                            title="Hapus foto"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1">
                   {action === "approve"
-                    ? "Catatan (opsional)"
+                    ? "Catatan tambahan (opsional)"
                     : "Alasan penolakan *"}
                 </label>
                 <textarea
@@ -796,7 +1115,7 @@ export default function AdminWithdrawalsPage() {
                   maxLength={255}
                   placeholder={
                     action === "approve"
-                      ? "Contoh: Ditransfer via BCA pukul 14.30"
+                      ? "Contoh: Ditransfer via BCA pukul 14.30 WIB"
                       : "Contoh: Nama pemilik rekening tidak sesuai"
                   }
                   className="w-full px-3 py-2 bg-white border border-black/10 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-1 focus:ring-admin-primary resize-none"
@@ -810,7 +1129,7 @@ export default function AdminWithdrawalsPage() {
             <div className="p-4 border-t border-black/10 flex justify-end gap-3 bg-gray-50">
               <button
                 type="button"
-                onClick={() => setTarget(null)}
+                onClick={closeModal}
                 disabled={processing}
                 className="px-4 py-2 text-xs font-bold text-gray-600 hover:text-gray-900 disabled:opacity-50"
               >
@@ -819,8 +1138,8 @@ export default function AdminWithdrawalsPage() {
               <button
                 type="button"
                 onClick={submitProcess}
-                disabled={processing}
-                className={`px-4 py-2 text-white rounded-lg text-xs font-bold transition-opacity hover:opacity-90 disabled:opacity-60 ${
+                disabled={processing || (action === "approve" && !proofFile)}
+                className={`px-4 py-2 text-white rounded-lg text-xs font-bold transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed ${
                   action === "approve" ? "bg-admin-primary" : "bg-red-600"
                 }`}
               >
@@ -830,6 +1149,39 @@ export default function AdminWithdrawalsPage() {
                     ? "Ya, Sudah Ditransfer"
                     : "Tolak Penarikan"}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Perbesar Foto Bukti Transfer */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-2xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl"
+          >
+            <div className="px-4 py-3 border-b border-black/10 flex items-center justify-between">
+              <span className="text-xs font-bold text-gray-900">
+                Foto Bukti Transfer Admin
+              </span>
+              <button
+                type="button"
+                onClick={() => setLightboxUrl(null)}
+                className="p-1 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 bg-gray-950 flex items-center justify-center">
+              <img
+                src={lightboxUrl}
+                alt="Bukti Transfer Admin"
+                className="max-h-[75vh] w-auto object-contain rounded-lg"
+              />
             </div>
           </div>
         </div>
