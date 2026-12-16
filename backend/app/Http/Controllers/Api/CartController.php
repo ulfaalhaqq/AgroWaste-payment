@@ -25,30 +25,46 @@ class CartController extends Controller
 
     public function store(StoreCartItemRequest $request): JsonResponse
     {
-        $cartItem = $this->cartService->addToCart($request->validated());
-        
-        return response()->json([
-            'success' => true,
-            'message' => 'Produk berhasil ditambahkan ke keranjang.',
-            'data'    => $cartItem
-        ], 201);
+        try {
+            $cartItem = $this->cartService->addToCart($request->validated());
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Produk berhasil ditambahkan ke keranjang.',
+                'data'    => $cartItem
+            ], 201);
+        } catch (\DomainException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'data'    => null
+            ], 422);
+        }
     }
 
     public function update(UpdateCartItemRequest $request, string $id): JsonResponse
     {
-        $cartItem = $this->cartService->updateQuantity($id, (float) $request->validated('quantity_kg'));
-        
-        return response()->json([
-            'success' => true,
-            'message' => 'Kuantitas keranjang berhasil diupdate.',
-            'data'    => $cartItem
-        ], 200);
+        try {
+            $cartItem = $this->cartService->updateQuantity($id, (float) $request->validated('quantity_kg'));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Kuantitas keranjang berhasil diupdate.',
+                'data'    => $cartItem
+            ], 200);
+        } catch (\DomainException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'data'    => null
+            ], 422);
+        }
     }
 
     public function destroy(string $id): JsonResponse
     {
         $this->cartService->remove($id);
-        
+
         return response()->json([
             'success' => true,
             'message' => 'Item berhasil dihapus dari keranjang.',

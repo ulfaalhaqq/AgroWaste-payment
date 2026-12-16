@@ -23,21 +23,21 @@ class OrderController extends Controller
     {
         try {
             $order = $this->orderService->createOrder(
-                $request->validated(), 
+                $request->validated(),
                 $request->user()
             );
 
             return response()->json([
                 'success' => true,
                 'message' => 'Pesanan berhasil dibuat.',
-                'data'    => $order
+                'data' => $order
             ], 201);
-            
+
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal membuat pesanan: ' . $e->getMessage(),
-                'data'    => null
+                'data' => null
             ], 400); //  biasanya karena stok/min order
         }
     }
@@ -108,7 +108,7 @@ class OrderController extends Controller
 
             return response()->json([
                 'success' => true,
-                'data'    => $order
+                'data' => $order
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
@@ -155,14 +155,14 @@ class OrderController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Checkout berhasil. Pesanan telah dibuat.',
-                'data'    => $order
+                'data' => $order
             ], 201);
-            
+
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Checkout gagal: ' . $e->getMessage(),
-                'data'    => null
+                'data' => null
             ], 400);
         }
     }
@@ -194,6 +194,70 @@ class OrderController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+    public function cancelByBuyer(\Illuminate\Http\Request $request, $id): JsonResponse
+    {
+        try {
+            $user = $request->user();
+            $order = \App\Models\Order::with(['items.product', 'product'])->findOrFail($id);
+
+            $isOwner = (string) $order->user_id === (string) $user->id
+                || ($user->buyerProfile && (string) $order->buyer_profile_id === (string) $user->buyerProfile->id);
+
+            if (!$isOwner) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak berhak membatalkan pesanan ini.',
+                ], 403);
+            }
+
+            if (!in_array($order->status, ['menunggu_pembayaran', 'menunggu_konfirmasi'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pesanan tidak dapat dibatalkan pada status saat ini.',
+                ], 422);
+            }
+
+            \Illuminate\Support\Facades\DB::transaction(function () use ($order) {
+                $items = $order->items;
+
+                if ($items instanceof \Illuminate\Support\Collection && $items->isNotEmpty()) {
+                    foreach ($items as $item) {
+                        if ($item->product) {
+                            $item->product->increment('stock_kg', (float) $item->quantity_kg);
+                        }
+                    }
+                } elseif (is_array($items) && count($items) > 0) {
+                    foreach ($items as $item) {
+                        if (isset($item->product) && $item->product) {
+                            $item->product->increment('stock_kg', (float) $item->quantity_kg);
+                        }
+                    }
+                } elseif ($order->product && $order->quantity_kg) {
+                    $order->product->increment('stock_kg', (float) $order->quantity_kg);
+                }
+
+                $order->update([
+                    'status' => \App\Enums\OrderStatus::DIBATALKAN->value,
+                ]);
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pesanan berhasil dibatalkan.',
+                'data' => $order->fresh(),
+            ], 200);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan tidak ditemukan.',
+            ], 404);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membatalkan pesanan: ' . $e->getMessage(),
             ], 422);
         }
     }
