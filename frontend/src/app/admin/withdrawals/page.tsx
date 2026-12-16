@@ -20,7 +20,6 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { apiFetch, getProductImageUrl } from "@/lib/api";
-import { getToken } from "@/lib/auth";
 
 type WithdrawalStatus = "pending" | "diproses" | "selesai" | "ditolak";
 type Tab = "Semua" | "Menunggu" | "Selesai" | "Ditolak";
@@ -49,7 +48,7 @@ interface AdminWithdrawal {
 }
 
 const ITEMS_PER_PAGE = 5;
-const MAX_PROOF_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_PROOF_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB (sesuai validasi backend max:2048)
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 function formatRupiah(n: string | number) {
@@ -275,7 +274,7 @@ export default function AdminWithdrawalsPage() {
     }
 
     if (file.size > MAX_PROOF_SIZE_BYTES) {
-      setModalError("Ukuran foto bukti transfer maksimal 5 MB.");
+      setModalError("Ukuran foto bukti transfer maksimal 2 MB.");
       clearProofFile();
       return;
     }
@@ -332,13 +331,9 @@ export default function AdminWithdrawalsPage() {
         }
         formData.append("transfer_proof", proofFile);
 
-        const apiBase =
-          process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
-        const token = getToken();
-
-        res = await fetch(`${apiBase}/admin/withdrawals/${target.id}/process`, {
-          method: "PUT",
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        // Gunakan POST agar PHP/Laravel dapat membaca multipart/form-data (file + field)
+        res = await apiFetch(`/admin/withdrawals/${target.id}/process`, {
+          method: "POST",
           body: formData,
         });
       } else {
@@ -1063,7 +1058,7 @@ export default function AdminWithdrawalsPage() {
                         Klik untuk pilih foto bukti transfer
                       </span>
                       <span className="text-[11px] text-gray-500">
-                        JPG, PNG, atau WEBP (maks. 5 MB)
+                        JPG, PNG, atau WEBP (maks. 2 MB)
                       </span>
                     </button>
                   ) : (

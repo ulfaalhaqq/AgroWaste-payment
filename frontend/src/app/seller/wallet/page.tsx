@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle, Clock, Search, Wallet } from "lucide-react";
+import {
+  CheckCircle,
+  Clock,
+  ExternalLink,
+  Eye,
+  FileImage,
+  Search,
+  Wallet,
+  X,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 interface Withdrawal {
@@ -14,6 +23,9 @@ interface Withdrawal {
   bank_account_name: string;
   status: "pending" | "diproses" | "selesai" | "ditolak";
   admin_note: string | null;
+  transfer_proof_path?: string | null;
+  transfer_proof_url?: string | null;
+  processed_at?: string | null;
   created_at: string;
 }
 
@@ -73,6 +85,9 @@ export default function SellerWalletPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
+  const [selectedWithdrawal, setSelectedWithdrawal] =
+    useState<Withdrawal | null>(null);
+
   const [amount, setAmount] = useState("");
   const [bankName, setBankName] = useState("");
   const [bankAccountNumber, setBankAccountNumber] = useState("");
@@ -305,9 +320,9 @@ export default function SellerWalletPage() {
         </div>
 
         {/* Baris ringkasan: saldo (2 kolom) + 2 kartu statistik */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Saldo */}
-          <div className="col-span-2 bg-seller-primary rounded-2xl p-6 text-white relative overflow-hidden shadow-lg shadow-seller-primary/20 flex flex-col sm:flex-row sm:items-stretch justify-between gap-6">
+          <div className="sm:col-span-2 bg-seller-primary rounded-2xl p-6 text-white relative overflow-hidden shadow-lg shadow-seller-primary/20 flex flex-col sm:flex-row sm:items-stretch justify-between gap-6">
             <div className="absolute -bottom-10 -right-10 w-48 h-48 bg-white opacity-5 rounded-full blur-2xl pointer-events-none" />
             <div className="flex flex-col justify-between gap-5 relative">
               <div>
@@ -315,7 +330,7 @@ export default function SellerWalletPage() {
                   <Wallet className="w-4 h-4" />
                   Saldo Tersedia
                 </span>
-                <span className="text-4xl xl:text-5xl font-bold tracking-tight font-tabular block">
+                <span className="text-3xl sm:text-4xl xl:text-5xl font-bold tracking-tight font-tabular block">
                   {loading ? "..." : formatRupiah(wallet?.balance ?? 0)}
                 </span>
               </div>
@@ -425,112 +440,222 @@ export default function SellerWalletPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
-                  <tr>
-                    <th className="pl-5 pr-3 py-3 w-14 text-center">No</th>
-                    <th className="px-5 py-3">Tanggal</th>
-                    <th className="px-5 py-3">Nominal</th>
-                    <th className="px-5 py-3">Rekening Tujuan</th>
-                    <th className="px-5 py-3 text-center">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-seller-hairline bg-white">
-                  {loading && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-5 py-8 text-center text-seller-textsecondary text-xs animate-pulse"
-                      >
-                        Memuat riwayat...
-                      </td>
-                    </tr>
-                  )}
-                  {!loading && withdrawals.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-10 text-center">
-                        <p className="text-sm font-bold text-seller-textprimary">
-                          Belum ada penarikan
+            {/* State Loading / Kosong (Desktop & Mobile) */}
+            {loading && (
+              <div className="px-5 py-10 text-center text-seller-textsecondary text-xs animate-pulse bg-white">
+                Memuat riwayat...
+              </div>
+            )}
+            {!loading && withdrawals.length === 0 && (
+              <div className="px-5 py-10 text-center bg-white">
+                <p className="text-sm font-bold text-seller-textprimary">
+                  Belum ada penarikan
+                </p>
+                <p className="text-xs text-seller-textsecondary mt-1">
+                  Saldo hasil penjualan bisa ditarik lewat tombol Tarik Saldo.
+                </p>
+              </div>
+            )}
+            {!loading &&
+              withdrawals.length > 0 &&
+              paginatedWithdrawals.length === 0 && (
+                <div className="px-5 py-10 text-center bg-white">
+                  <p className="text-sm font-bold text-seller-textprimary">
+                    Tidak ada transaksi yang cocok
+                  </p>
+                  <p className="text-xs text-seller-textsecondary mt-1">
+                    Coba ubah atau hapus kata kunci pencarian.
+                  </p>
+                </div>
+              )}
+
+            {/* Tampilan Mobile: Card List (< md) */}
+            {!loading && paginatedWithdrawals.length > 0 && (
+              <div className="md:hidden divide-y divide-seller-hairline bg-white">
+                {paginatedWithdrawals.map((w, index) => {
+                  const rowNumber = (safePage - 1) * PAGE_SIZE + index + 1;
+                  const { label, cls } = withdrawalStatusInfo(w.status);
+                  return (
+                    <div
+                      key={w.id}
+                      onClick={() => setSelectedWithdrawal(w)}
+                      className="p-4 space-y-3 hover:bg-seller-warmbg/30 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="text-[11px] font-bold text-seller-textsecondary font-tabular">
+                            #{rowNumber} · {formatDate(w.created_at)}
+                          </span>
+                          <div className="font-bold text-base text-seller-textprimary font-tabular mt-0.5">
+                            {formatRupiah(w.amount)}
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider shrink-0 ${cls}`}
+                        >
+                          {label}
+                        </span>
+                      </div>
+
+                      <div className="text-xs space-y-0.5 bg-[#F9F8F6] rounded-xl p-3 border border-seller-hairline/70">
+                        <div className="flex items-center justify-between">
+                          <span className="text-seller-textsecondary">
+                            Diterima bersih
+                          </span>
+                          <span className="font-bold text-seller-semgreen font-tabular">
+                            {formatRupiah(w.net_amount)}
+                          </span>
+                        </div>
+                        {Number(w.fee) > 0 && (
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-seller-textsecondary">
+                              Biaya admin
+                            </span>
+                            <span className="text-seller-textsecondary font-tabular">
+                              {formatRupiah(w.fee)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="pt-1.5 mt-1.5 border-t border-seller-hairline/70">
+                          <span className="font-semibold text-seller-textprimary">
+                            {w.bank_name}
+                          </span>{" "}
+                          <span className="text-seller-textsecondary">
+                            · {w.bank_account_number} a.n. {w.bank_account_name}
+                          </span>
+                        </div>
+                      </div>
+
+                      {w.status === "ditolak" && w.admin_note && (
+                        <p className="text-[11px] text-red-600 leading-snug">
+                          Alasan: {w.admin_note}
                         </p>
-                        <p className="text-xs text-seller-textsecondary mt-1">
-                          Saldo hasil penjualan bisa ditarik lewat tombol Tarik
-                          Saldo.
-                        </p>
-                      </td>
+                      )}
+
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedWithdrawal(w);
+                          }}
+                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                            w.transfer_proof_url
+                              ? "bg-seller-primary-light/60 border-seller-semgreen/30 text-seller-semgreen hover:bg-seller-primary-light"
+                              : "bg-seller-warmbg/70 border-seller-hairline text-seller-textprimary hover:bg-seller-warmbg"
+                          }`}
+                        >
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
+                          {w.transfer_proof_url
+                            ? "Lihat Bukti TF"
+                            : "Lihat Detail"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Tampilan Desktop: Tabel 6 Kolom Proporsional (>= md) */}
+            {!loading && paginatedWithdrawals.length > 0 && (
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
+                    <tr>
+                      <th className="pl-4 pr-2 py-3 w-10 text-center">No</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Tanggal</th>
+                      <th className="px-3 py-3">Nominal</th>
+                      <th className="px-3 py-3 min-w-[175px]">
+                        Rekening Tujuan
+                      </th>
+                      <th className="px-3 py-3 text-center">Status</th>
+                      <th className="pl-2 pr-4 py-3 text-center w-28">
+                        Detail
+                      </th>
                     </tr>
-                  )}
-                  {!loading &&
-                    withdrawals.length > 0 &&
-                    paginatedWithdrawals.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="px-5 py-10 text-center">
-                          <p className="text-sm font-bold text-seller-textprimary">
-                            Tidak ada transaksi yang cocok
-                          </p>
-                          <p className="text-xs text-seller-textsecondary mt-1">
-                            Coba ubah atau hapus kata kunci pencarian.
-                          </p>
-                        </td>
-                      </tr>
-                    )}
-                  {!loading &&
-                    paginatedWithdrawals.map((w, index) => {
+                  </thead>
+                  <tbody className="divide-y divide-seller-hairline bg-white">
+                    {paginatedWithdrawals.map((w, index) => {
                       const rowNumber = (safePage - 1) * PAGE_SIZE + index + 1;
                       const { label, cls } = withdrawalStatusInfo(w.status);
                       return (
                         <tr
                           key={w.id}
-                          className="hover:bg-seller-warmbg/30 transition-colors align-top"
+                          onClick={() => setSelectedWithdrawal(w)}
+                          className="hover:bg-seller-warmbg/30 transition-colors align-middle cursor-pointer"
                         >
-                          <td className="pl-5 pr-3 py-4 text-xs font-bold text-seller-textsecondary font-tabular text-center whitespace-nowrap">
+                          <td className="pl-4 pr-2 py-4 text-xs font-bold text-seller-textsecondary font-tabular text-center whitespace-nowrap">
                             {rowNumber}
                           </td>
-                          <td className="px-5 py-4 text-xs text-seller-textsecondary whitespace-nowrap">
+                          <td className="px-3 py-4 text-xs text-seller-textsecondary whitespace-nowrap">
                             {formatDate(w.created_at)}
                           </td>
-                          <td className="px-5 py-4 whitespace-nowrap">
+                          <td className="px-3 py-4 whitespace-nowrap">
                             <div className="font-bold text-seller-textprimary font-tabular">
                               {formatRupiah(w.amount)}
                             </div>
-                            <div className="text-[11px] text-seller-textsecondary font-tabular">
+                            <div className="text-[11px] text-seller-textsecondary font-tabular mt-0.5">
                               Diterima{" "}
                               <span className="font-bold text-seller-semgreen">
                                 {formatRupiah(w.net_amount)}
                               </span>
-                              {Number(w.fee) > 0
-                                ? ` · biaya ${formatRupiah(w.fee)}`
-                                : ""}
                             </div>
+                            {Number(w.fee) > 0 && (
+                              <div className="text-[11px] text-seller-textsecondary font-tabular">
+                                Biaya {formatRupiah(w.fee)}
+                              </div>
+                            )}
                           </td>
-                          <td className="px-5 py-4 text-xs">
+                          <td className="px-3 py-4 text-xs">
                             <div className="font-semibold text-seller-textprimary">
                               {w.bank_name}
                             </div>
+                            <div className="text-seller-textsecondary font-tabular mt-0.5">
+                              {w.bank_account_number}
+                            </div>
                             <div className="text-seller-textsecondary">
-                              {w.bank_account_number} a.n. {w.bank_account_name}
+                              a.n. {w.bank_account_name}
                             </div>
                           </td>
-                          <td className="px-5 py-4 text-center align-middle">
-                            <div className="inline-flex flex-col items-center gap-1.5">
+                          <td className="px-3 py-4 text-center">
+                            <div className="inline-flex flex-col items-center gap-1">
                               <span
-                                className={`inline-block min-w-[88px] text-center px-3 py-1 rounded-full text-[10px] font-bold tracking-wider ${cls}`}
+                                className={`inline-block min-w-[82px] text-center px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider ${cls}`}
                               >
                                 {label}
                               </span>
                               {w.status === "ditolak" && w.admin_note && (
-                                <p className="text-[11px] text-red-600 leading-snug max-w-[200px] whitespace-normal text-center">
+                                <p className="text-[11px] text-red-600 leading-snug max-w-[145px] whitespace-normal text-center">
                                   {w.admin_note}
                                 </p>
                               )}
                             </div>
                           </td>
+                          <td className="pl-2 pr-4 py-4 text-center whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedWithdrawal(w);
+                              }}
+                              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                                w.transfer_proof_url
+                                  ? "bg-seller-primary-light/60 border-seller-semgreen/30 text-seller-semgreen hover:bg-seller-primary-light"
+                                  : "bg-seller-warmbg/70 border-seller-hairline text-seller-textprimary hover:bg-seller-warmbg"
+                              }`}
+                            >
+                              <Eye className="w-3.5 h-3.5 shrink-0" />
+                              {w.transfer_proof_url ? "Bukti TF" : "Detail"}
+                            </button>
+                          </td>
                         </tr>
                       );
                     })}
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {!loading && filteredWithdrawals.length > PAGE_SIZE && (
               <div className="px-5 py-3.5 border-t border-seller-hairline bg-[#F9F8F6] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-seller-textsecondary">
@@ -621,6 +746,182 @@ export default function SellerWalletPage() {
           </div>
         </div>
       </div>
+
+      {/* Modal Detail Penarikan & Foto Bukti Transfer Admin */}
+      {selectedWithdrawal && (
+        <div
+          onClick={() => setSelectedWithdrawal(null)}
+          className="fixed inset-0 bg-black/45 flex items-center justify-center z-50 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-seller-surfacewhite w-full max-w-lg rounded-2xl border border-seller-hairline overflow-hidden animate-fade-in flex flex-col max-h-[92vh] shadow-xl"
+          >
+            {/* Header */}
+            <div className="p-4 sm:p-5 border-b border-seller-hairline flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="font-bold text-base text-seller-textprimary">
+                  Detail Penarikan Saldo
+                </h3>
+                <p className="text-[11px] text-seller-textsecondary mt-0.5">
+                  Diajukan {formatDate(selectedWithdrawal.created_at)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedWithdrawal(null)}
+                className="p-1.5 rounded-lg text-seller-textsecondary hover:text-seller-textprimary hover:bg-seller-warmbg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 overflow-y-auto space-y-4">
+              {/* Status & Waktu Diproses */}
+              <div className="flex items-center justify-between bg-[#F9F8F6] border border-seller-hairline rounded-xl px-4 py-3">
+                <div>
+                  <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block">
+                    Status Penarikan
+                  </span>
+                  {selectedWithdrawal.processed_at && (
+                    <span className="text-[11px] text-seller-textsecondary">
+                      Diproses: {formatDate(selectedWithdrawal.processed_at)}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider ${
+                    withdrawalStatusInfo(selectedWithdrawal.status).cls
+                  }`}
+                >
+                  {withdrawalStatusInfo(selectedWithdrawal.status).label}
+                </span>
+              </div>
+
+              {/* Rincian Nominal */}
+              <div className="border border-seller-hairline rounded-xl divide-y divide-seller-hairline text-xs">
+                <div className="px-4 py-2.5 flex items-center justify-between">
+                  <span className="text-seller-textsecondary">
+                    Nominal Diajukan
+                  </span>
+                  <span className="font-bold text-seller-textprimary font-tabular">
+                    {formatRupiah(selectedWithdrawal.amount)}
+                  </span>
+                </div>
+                <div className="px-4 py-2.5 flex items-center justify-between">
+                  <span className="text-seller-textsecondary">Biaya Admin</span>
+                  <span className="font-semibold text-seller-textprimary font-tabular">
+                    {Number(selectedWithdrawal.fee) > 0
+                      ? formatRupiah(selectedWithdrawal.fee)
+                      : "Gratis (Rp 0)"}
+                  </span>
+                </div>
+                <div className="px-4 py-3 flex items-center justify-between bg-seller-primary-light/30">
+                  <span className="font-bold text-seller-textprimary">
+                    Total Diterima
+                  </span>
+                  <span className="font-bold text-sm text-seller-semgreen font-tabular">
+                    {formatRupiah(selectedWithdrawal.net_amount)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Rekening Tujuan */}
+              <div className="border border-seller-hairline rounded-xl p-4 space-y-1.5 text-xs">
+                <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block">
+                  Rekening Tujuan
+                </span>
+                <div className="font-bold text-sm text-seller-textprimary">
+                  {selectedWithdrawal.bank_name}
+                </div>
+                <div className="text-seller-textsecondary font-tabular">
+                  {selectedWithdrawal.bank_account_number} · a.n.{" "}
+                  <span className="font-semibold text-seller-textprimary">
+                    {selectedWithdrawal.bank_account_name}
+                  </span>
+                </div>
+              </div>
+
+              {/* Catatan Admin (jika ada) */}
+              {selectedWithdrawal.admin_note && (
+                <div
+                  className={`rounded-xl p-3.5 border text-xs ${
+                    selectedWithdrawal.status === "ditolak"
+                      ? "bg-red-50 border-red-200 text-red-700"
+                      : "bg-[#F9F8F6] border-seller-hairline text-seller-textprimary"
+                  }`}
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider block mb-1 opacity-75">
+                    Catatan Admin
+                  </span>
+                  <p className="leading-relaxed">
+                    {selectedWithdrawal.admin_note}
+                  </p>
+                </div>
+              )}
+
+              {/* Foto Bukti Transfer dari Admin */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider">
+                    Bukti Transfer dari Admin
+                  </span>
+                  {selectedWithdrawal.transfer_proof_url && (
+                    <a
+                      href={selectedWithdrawal.transfer_proof_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-seller-primary hover:underline"
+                    >
+                      Buka Ukuran Penuh
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+
+                {selectedWithdrawal.transfer_proof_url ? (
+                  <div className="border border-seller-hairline rounded-xl overflow-hidden bg-[#F9F8F6]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={selectedWithdrawal.transfer_proof_url}
+                      alt="Bukti Transfer Admin"
+                      className="w-full max-h-80 object-contain mx-auto"
+                    />
+                  </div>
+                ) : (
+                  <div className="border border-dashed border-seller-hairline rounded-xl p-6 text-center bg-[#F9F8F6]/60">
+                    <FileImage className="w-7 h-7 text-seller-textsecondary/50 mx-auto mb-2" />
+                    <p className="text-xs font-semibold text-seller-textprimary">
+                      {selectedWithdrawal.status === "selesai"
+                        ? "Foto bukti transfer belum tersedia"
+                        : selectedWithdrawal.status === "ditolak"
+                          ? "Tidak ada bukti transfer karena penarikan ditolak"
+                          : "Bukti transfer akan tampil setelah admin menyelesaikan transfer"}
+                    </p>
+                    <p className="text-[11px] text-seller-textsecondary mt-0.5">
+                      {selectedWithdrawal.status === "selesai"
+                        ? "Transaksi ini diproses sebelum fitur unggah bukti transfer diaktifkan."
+                        : "Admin akan mengunggah bukti transfer saat menyetujui penarikan."}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-seller-hairline flex justify-end bg-[#F9F8F6] shrink-0">
+              <button
+                type="button"
+                onClick={() => setSelectedWithdrawal(null)}
+                className="px-5 py-2 bg-seller-primary hover:bg-seller-primary-hover text-white rounded-xl text-xs font-bold transition-colors"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal Tarik Saldo */}
       {isModalOpen && (
