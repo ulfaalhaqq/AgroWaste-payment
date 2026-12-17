@@ -85,7 +85,7 @@ function CustomTimeframeDropdown({
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-black/10 rounded-xl shadow-xl z-30 p-1.5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-48 bg-white border border-black/10 rounded-xl shadow-xl z-30 p-1.5 animate-in fade-in zoom-in-95 duration-150">
           {options.map((opt) => {
             const isSelected = value === opt.key;
             return (
@@ -190,7 +190,8 @@ function getLocalDateKey(dateInput: string | Date): string {
 function formatShortRupiah(n: number) {
   if (n === 0) return "0";
   if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}M`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}Jt`;
+  if (n >= 1_000_000)
+    return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}Jt`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(0)}Rb`;
   return `${n}`;
 }
@@ -255,7 +256,8 @@ function buildChartBars(
       "Des",
     ];
     const currentMonth = new Date().getMonth();
-    const monthBuckets: { label: string; monthIdx: number; value: number }[] = [];
+    const monthBuckets: { label: string; monthIdx: number; value: number }[] =
+      [];
 
     for (let i = 11; i >= 0; i--) {
       const mIdx = (currentMonth - i + 12) % 12;
@@ -438,9 +440,9 @@ export default function OverviewPage() {
   }, [allOrders, stats]);
 
   const skeletonCard = (
-    <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-xl sm:rounded-2xl animate-pulse">
-      <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg bg-[#EAE6E1] mb-2 sm:mb-4" />
-      <div className="h-3 w-24 bg-[#EAE6E1] rounded mb-1.5 sm:mb-2" />
+    <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-2xl animate-pulse">
+      <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-[#EAE6E1] mb-3 sm:mb-4" />
+      <div className="h-3 w-24 bg-[#EAE6E1] rounded mb-2" />
       <div className="h-7 w-32 bg-[#EAE6E1] rounded" />
     </div>
   );
@@ -449,11 +451,11 @@ export default function OverviewPage() {
     <div className="space-y-6 animate-fade-in pb-10">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-seller-textprimary mb-1 flex items-center gap-2.5">
-            <span>Selamat Datang, {userName}!</span>
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-3xl font-bold tracking-tight text-seller-textprimary mb-1 flex items-center gap-2">
+            <span className="break-words">Selamat Datang, {userName}!</span>
             <svg
-              className="w-7 h-7 text-amber-600 inline-block shrink-0"
+              className="w-6 h-6 sm:w-7 sm:h-7 text-amber-600 inline-block shrink-0"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -472,7 +474,7 @@ export default function OverviewPage() {
         </div>
         <Link
           href="/seller/inventory"
-          className="px-4 py-2.5 bg-seller-primary text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-seller-primary-hover transition-colors shadow-md shadow-seller-primary/20 flex items-center justify-center gap-2 w-full sm:w-auto"
+          className="px-4 py-2.5 bg-seller-primary text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-seller-primary-hover transition-colors shadow-md shadow-seller-primary/20 flex items-center justify-center gap-2 w-full sm:w-auto shrink-0"
         >
           <svg
             className="w-4 h-4"
@@ -491,20 +493,20 @@ export default function OverviewPage() {
         </Link>
       </div>
 
-      {/* KPI 4-Grid */}
+      {/* KPI 4-Grid (1 kolom mobile, 2 kolom tablet, 4 kolom desktop) */}
       {loading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {skeletonCard}
           {skeletonCard}
           {skeletonCard}
           {skeletonCard}
         </div>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Pendapatan */}
-          <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-xl sm:rounded-2xl flex flex-col gap-3 sm:gap-4 group transition-colors hover:border-seller-primary/20">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-seller-primary-light text-seller-primary flex items-center justify-center group-hover:bg-seller-primary/20 transition-colors">
+          <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-2xl flex flex-col justify-between gap-3 sm:gap-4 min-w-0 group transition-colors hover:border-seller-primary/20">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-seller-primary-light text-seller-primary flex items-center justify-center group-hover:bg-seller-primary/20 transition-colors">
                 <svg
                   className="w-4 h-4 sm:w-5 sm:h-5"
                   fill="none"
@@ -519,11 +521,11 @@ export default function OverviewPage() {
                   />
                 </svg>
               </div>
-              <div>
-                <span className="text-[9px] sm:text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5">
+              <div className="min-w-0 flex-1">
+                <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5">
                   PENDAPATAN BERSIH
                 </span>
-                <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-seller-textprimary font-tabular">
+                <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-seller-textprimary font-tabular break-words">
                   {formatRupiah(totalPendapatan)}
                 </h3>
               </div>
@@ -532,13 +534,13 @@ export default function OverviewPage() {
             {/* Info Saldo Tersedia — link ke menu Saldo */}
             <Link
               href="/seller/wallet"
-              className="flex items-center justify-between gap-2 px-3 py-2.5 bg-seller-primary rounded-lg hover:bg-seller-primary-hover transition-colors group/wallet"
+              className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-seller-primary rounded-xl hover:bg-seller-primary-hover transition-colors group/wallet"
             >
-              <div className="min-w-0">
-                <span className="text-[9px] font-bold text-white/70 uppercase tracking-wider block">
+              <div className="min-w-0 flex-1">
+                <span className="text-[9px] font-bold text-white/75 uppercase tracking-wider block">
                   Saldo Bisa Ditarik
                 </span>
-                <span className="text-xs sm:text-sm font-bold text-white font-tabular truncate block">
+                <span className="text-xs sm:text-sm font-bold text-white font-tabular block">
                   {formatRupiah(walletBalance)}
                 </span>
               </div>
@@ -559,8 +561,8 @@ export default function OverviewPage() {
           </div>
 
           {/* Volume Terjual */}
-          <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-xl sm:rounded-2xl flex flex-col justify-center gap-2 sm:gap-3 group transition-colors hover:border-seller-primary/20">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:bg-amber-100 transition-colors">
+          <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-2xl flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-3 min-w-0 group transition-colors hover:border-seller-primary/20">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:bg-amber-100 transition-colors">
               <svg
                 className="w-4 h-4 sm:w-5 sm:h-5"
                 fill="none"
@@ -575,8 +577,8 @@ export default function OverviewPage() {
                 />
               </svg>
             </div>
-            <div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5 sm:mb-1">
+            <div className="flex-1 sm:flex-initial min-w-0">
+              <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5 sm:mb-1">
                 VOLUME TERJUAL
               </span>
               <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-seller-textprimary font-tabular">
@@ -586,13 +588,13 @@ export default function OverviewPage() {
           </div>
 
           {/* Pesanan Baru */}
-          <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-xl sm:rounded-2xl flex flex-col justify-center gap-2 sm:gap-3 group transition-colors hover:border-seller-primary/20 relative">
+          <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-2xl flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-3 min-w-0 group transition-colors hover:border-seller-primary/20 relative">
             {stats && stats.pesanan_baru > 0 && (
-              <span className="absolute top-3 right-3 text-[10px] font-bold text-white bg-seller-semgreen px-2 py-0.5 rounded-full">
+              <span className="sm:absolute sm:top-3 sm:right-3 order-last sm:order-none text-[10px] font-bold text-white bg-seller-semgreen px-2.5 py-0.5 rounded-full shrink-0">
                 {stats.pesanan_baru} Baru
               </span>
             )}
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-seller-primary-light text-seller-primary flex items-center justify-center group-hover:bg-seller-primary/20 transition-colors">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-seller-primary-light text-seller-primary flex items-center justify-center group-hover:bg-seller-primary/20 transition-colors">
               <svg
                 className="w-4 h-4 sm:w-5 sm:h-5"
                 fill="none"
@@ -607,8 +609,8 @@ export default function OverviewPage() {
                 />
               </svg>
             </div>
-            <div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5 sm:mb-1">
+            <div className="flex-1 sm:flex-initial min-w-0">
+              <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5 sm:mb-1">
                 PESANAN BARU
               </span>
               <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-seller-textprimary">
@@ -618,8 +620,8 @@ export default function OverviewPage() {
           </div>
 
           {/* Total Produk */}
-          <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-xl sm:rounded-2xl flex flex-col justify-center gap-2 sm:gap-3 group transition-colors hover:border-seller-primary/20">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+          <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 rounded-2xl flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-3 min-w-0 group transition-colors hover:border-seller-primary/20">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
               <svg
                 className="w-4 h-4 sm:w-5 sm:h-5"
                 fill="none"
@@ -634,8 +636,8 @@ export default function OverviewPage() {
                 />
               </svg>
             </div>
-            <div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5 sm:mb-1">
+            <div className="flex-1 sm:flex-initial min-w-0">
+              <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider block mb-0.5 sm:mb-1">
                 TOTAL PRODUK
               </span>
               <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-seller-textprimary">
@@ -648,10 +650,10 @@ export default function OverviewPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chart Performa Penjualan */}
-        <div className="bg-seller-surfacewhite border border-seller-hairline p-6 lg:p-7 rounded-2xl lg:col-span-2 flex flex-col justify-between min-h-[380px] group transition-colors hover:border-seller-primary/20">
+        <div className="bg-seller-surfacewhite border border-seller-hairline p-4 sm:p-6 lg:p-7 rounded-2xl lg:col-span-2 flex flex-col justify-between min-h-[320px] sm:min-h-[380px] group transition-colors hover:border-seller-primary/20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <h3 className="text-lg font-bold text-seller-textprimary">
+              <h3 className="text-base sm:text-lg font-bold text-seller-textprimary">
                 Performa Penjualan
               </h3>
               <p className="text-xs text-seller-textsecondary mt-0.5">
@@ -670,15 +672,17 @@ export default function OverviewPage() {
             />
           </div>
 
-          <div className="flex-1 flex flex-col justify-between mt-4 relative h-[250px]">
-            <div className="relative flex-1 w-full flex h-[210px]">
-              <div className="w-12 shrink-0 flex flex-col justify-between text-[10px] font-bold text-seller-textsecondary font-tabular pb-6 select-none border-r border-seller-hairline/40 pr-2">
+          <div className="flex-1 flex flex-col justify-between mt-4 relative h-[220px] sm:h-[250px]">
+            <div className="relative flex-1 w-full flex h-[185px] sm:h-[210px]">
+              <div className="w-10 sm:w-12 shrink-0 flex flex-col justify-between text-[9px] sm:text-[10px] font-bold text-seller-textsecondary font-tabular pb-6 select-none border-r border-seller-hairline/40 pr-1.5 sm:pr-2">
                 {ySteps.map((step, idx) => (
-                  <span key={idx} className="text-right block">{step}</span>
+                  <span key={idx} className="text-right block">
+                    {step}
+                  </span>
                 ))}
               </div>
 
-              <div className="relative flex-1 h-full pl-2 pr-2">
+              <div className="relative flex-1 h-full pl-1.5 sm:pl-2 pr-1 sm:pr-2">
                 <div className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none pb-6">
                   <div className="border-b border-dashed border-seller-hairline/60 w-full" />
                   <div className="border-b border-dashed border-seller-hairline/60 w-full" />
@@ -691,8 +695,8 @@ export default function OverviewPage() {
                   {bars.map((bar, i) => {
                     const is12Items = bars.length > 8;
                     const maxWClass = is12Items
-                      ? "max-w-[28px] sm:max-w-[38px]"
-                      : "max-w-[40px] sm:max-w-[52px]";
+                      ? "max-w-[18px] sm:max-w-[38px]"
+                      : "max-w-[30px] sm:max-w-[52px]";
 
                     return (
                       <div
@@ -701,20 +705,26 @@ export default function OverviewPage() {
                       >
                         {bar.value > 0 ? (
                           <div
-                            className={`w-full ${maxWClass} bg-gradient-to-t from-[#24332B] to-[#3B5446] rounded-t-xl transition-all duration-300 group/bar hover:from-[#1C2922] hover:to-[#4C6B59] hover:shadow-lg shadow-seller-primary/10 relative cursor-pointer`}
+                            className={`w-full ${maxWClass} bg-gradient-to-t from-[#24332B] to-[#3B5446] rounded-t-lg sm:rounded-t-xl transition-all duration-300 group/bar hover:from-[#1C2922] hover:to-[#4C6B59] hover:shadow-lg shadow-seller-primary/10 relative cursor-pointer`}
                             style={{ height: `${bar.pct}%` }}
                           >
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-[#1E293B] text-white text-[10px] px-2.5 py-1.5 rounded-xl opacity-0 pointer-events-none group-hover/bar:opacity-100 group-hover/bar:-translate-y-1 transition-all duration-200 whitespace-nowrap font-bold shadow-xl z-30 flex flex-col items-center">
                               <span>{formatRupiah(bar.value)}</span>
-                              <span className="text-[9px] text-gray-300 font-normal">{bar.label}</span>
+                              <span className="text-[9px] text-gray-300 font-normal">
+                                {bar.label}
+                              </span>
                               <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#1E293B]" />
                             </div>
                           </div>
                         ) : (
-                          <div className={`w-full ${maxWClass} h-[3px] bg-seller-hairline/60 rounded-full transition-all group/bar relative cursor-pointer hover:bg-seller-primary/40`}>
+                          <div
+                            className={`w-full ${maxWClass} h-[3px] bg-seller-hairline/60 rounded-full transition-all group/bar relative cursor-pointer hover:bg-seller-primary/40`}
+                          >
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-[#1E293B] text-white text-[10px] px-2.5 py-1.5 rounded-xl opacity-0 pointer-events-none group-hover/bar:opacity-100 group-hover/bar:-translate-y-1 transition-all duration-200 whitespace-nowrap font-bold shadow-xl z-30 flex flex-col items-center">
                               <span>Rp 0</span>
-                              <span className="text-[9px] text-gray-300 font-normal">{bar.label}</span>
+                              <span className="text-[9px] text-gray-300 font-normal">
+                                {bar.label}
+                              </span>
                               <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-[#1E293B]" />
                             </div>
                           </div>
@@ -727,8 +737,8 @@ export default function OverviewPage() {
             </div>
 
             <div className="w-full flex border-t border-seller-hairline pt-2">
-              <div className="w-12 shrink-0" />
-              <div className="flex-1 flex justify-between pl-2 pr-2 text-[10px] sm:text-[11px] font-bold text-seller-textsecondary uppercase tracking-wider">
+              <div className="w-10 sm:w-12 shrink-0" />
+              <div className="flex-1 flex justify-between pl-1.5 sm:pl-2 pr-1 sm:pr-2 text-[9px] sm:text-[11px] font-bold text-seller-textsecondary uppercase tracking-wider">
                 {bars.map((bar, i) => (
                   <div key={i} className="flex-1 text-center truncate px-0.5">
                     {bar.label}
@@ -740,19 +750,21 @@ export default function OverviewPage() {
         </div>
 
         {/* Terjual & Dampak */}
-        <div className="bg-seller-primary rounded-2xl p-6 lg:p-7 text-white flex flex-col justify-between relative overflow-hidden shadow-lg shadow-seller-primary/20 min-h-[380px]">
+        <div className="bg-seller-primary rounded-2xl p-5 sm:p-6 lg:p-7 text-white flex flex-col justify-between relative overflow-hidden shadow-lg shadow-seller-primary/20 min-h-[260px] lg:min-h-[380px]">
           <div className="absolute -bottom-10 -right-10 w-48 h-48 bg-white opacity-5 rounded-full blur-2xl pointer-events-none" />
           <div>
-            <h3 className="text-lg font-semibold mb-6">Ringkasan Terjual</h3>
-            <div className="flex items-baseline gap-3 mb-6">
-              <span className="text-5xl font-bold tracking-tight">
+            <h3 className="text-base sm:text-lg font-semibold mb-4 sm:mb-6">
+              Ringkasan Terjual
+            </h3>
+            <div className="flex items-baseline gap-3 mb-4 sm:mb-6">
+              <span className="text-4xl sm:text-5xl font-bold tracking-tight font-tabular">
                 {loading ? "..." : totalKgTerjual.toLocaleString("id-ID")}
               </span>
               <span className="px-3 py-1 bg-white/20 rounded-full text-[10px] font-bold tracking-wider uppercase">
                 kg terjual
               </span>
             </div>
-            <p className="text-sm text-white/90 leading-relaxed mb-6">
+            <p className="text-xs sm:text-sm text-white/90 leading-relaxed mb-6">
               Total limbah organik yang berhasil dijual dan dialihkan dari
               pembuangan terbuka.
             </p>
@@ -768,8 +780,8 @@ export default function OverviewPage() {
 
       {/* Pesanan Terbaru */}
       <div className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden">
-        <div className="p-6 border-b border-seller-hairline flex justify-between items-center bg-white">
-          <h3 className="text-lg font-bold text-seller-textprimary">
+        <div className="p-4 sm:p-6 border-b border-seller-hairline flex flex-wrap justify-between items-center gap-2 bg-white">
+          <h3 className="text-base sm:text-lg font-bold text-seller-textprimary">
             Pesanan Terbaru
           </h3>
           <Link
@@ -780,7 +792,81 @@ export default function OverviewPage() {
           </Link>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Tampilan Mobile: Card List (< md) */}
+        <div className="md:hidden divide-y divide-seller-hairline bg-white">
+          {loading && (
+            <div className="px-4 py-8 text-center text-seller-textsecondary text-xs animate-pulse">
+              Memuat pesanan...
+            </div>
+          )}
+          {!loading && orders.length === 0 && (
+            <div className="px-4 py-8 text-center text-seller-textsecondary text-xs">
+              Belum ada pesanan masuk.
+            </div>
+          )}
+          {!loading &&
+            orders.map((order, index) => {
+              const { label, cls } = statusBadge(order.status);
+              const orderCode =
+                order.order_number ?? order.id.slice(0, 8).toUpperCase();
+              const productName =
+                order.items?.[0]?.product?.name ??
+                order.product?.name ??
+                "Pesanan AgroWaste";
+              const productImage =
+                order.items?.[0]?.product?.image_url ??
+                order.product?.image_url ??
+                null;
+
+              return (
+                <Link
+                  key={order.id}
+                  href={`/seller/orders?id=${order.id}`}
+                  className="p-4 flex items-center justify-between gap-3 hover:bg-seller-warmbg/30 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-10 h-10 rounded-xl bg-[#EAE6E1] shrink-0 overflow-hidden flex items-center justify-center border border-black/5">
+                      {productImage ? (
+                        <img
+                          src={getProductImageUrl(productImage)}
+                          alt={productName}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xs font-bold text-seller-textsecondary">
+                          #{index + 1}
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-bold text-seller-semgreen font-tabular">
+                        #{orderCode}
+                      </div>
+                      <div className="font-semibold text-sm text-seller-textprimary truncate">
+                        {productName}
+                      </div>
+                      <div className="text-xs font-bold text-seller-textprimary font-tabular mt-0.5">
+                        {formatRupiah(order.total_price)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider ${cls}`}
+                    >
+                      {label}
+                    </span>
+                    <span className="text-[11px] font-bold text-seller-primary">
+                      Detail &rsaquo;
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+        </div>
+
+        {/* Tampilan Desktop: Table (>= md) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
               <tr>
@@ -816,7 +902,7 @@ export default function OverviewPage() {
               {!loading &&
                 orders.map((order, index) => {
                   const { label, cls } = statusBadge(order.status);
-                  const orderId =
+                  const orderCode =
                     order.order_number ?? order.id.slice(0, 8).toUpperCase();
                   const productName =
                     order.items?.[0]?.product?.name ??
@@ -835,7 +921,7 @@ export default function OverviewPage() {
                         {index + 1}
                       </td>
                       <td className="px-6 py-4 font-bold text-seller-textprimary">
-                        #{orderId}
+                        #{orderCode}
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
