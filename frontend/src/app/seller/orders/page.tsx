@@ -32,8 +32,8 @@ interface Order {
 
 const TAB_MAP: Record<string, string[]> = {
   Semua: [],
-  "Menunggu Konfirmasi": ["menunggu_pembayaran", "menunggu_konfirmasi"],
-  Diproses: ["dikonfirmasi"],
+  Menunggu: ["menunggu_pembayaran", "menunggu_konfirmasi"],
+  Dikonfirmasi: ["dikonfirmasi"],
   Dikirim: ["dikirim", "dalam_pengiriman"],
   Selesai: ["selesai"],
   Ditolak: ["ditolak"],
@@ -68,29 +68,45 @@ function statusBadge(status: string): {
       return {
         label: "Menunggu",
         secondLine: "Pembayaran",
-        cls: "bg-amber-100 text-amber-700",
+        cls: "bg-orange-100 text-orange-700",
       };
     case "menunggu_konfirmasi":
       return {
         label: "Menunggu",
         secondLine: "Konfirmasi",
-        cls: "bg-amber-100 text-amber-700",
+        cls: "bg-amber-100 text-amber-800",
       };
     case "dikonfirmasi":
-      return { label: "Dikonfirmasi", cls: "bg-blue-100 text-blue-700" };
+      return {
+        label: "Dikonfirmasi",
+        cls: "bg-sky-100 text-sky-700",
+      };
     case "dikirim":
-      return { label: "Dikirim", cls: "bg-orange-100 text-orange-700" };
+    case "dalam_pengiriman":
+      return {
+        label: "Dikirim",
+        cls: "bg-purple-100 text-purple-700",
+      };
     case "selesai":
       return {
         label: "Selesai",
-        cls: "bg-seller-primary-light text-seller-semgreen",
+        cls: "bg-emerald-100 text-emerald-700",
       };
     case "ditolak":
-      return { label: "Ditolak", cls: "bg-red-100 text-red-700" };
+      return {
+        label: "Ditolak",
+        cls: "bg-red-100 text-red-700",
+      };
     case "dibatalkan":
-      return { label: "Dibatalkan", cls: "bg-red-100 text-red-700" };
+      return {
+        label: "Dibatalkan",
+        cls: "bg-stone-200 text-stone-700",
+      };
     default:
-      return { label: status, cls: "bg-[#EAE6E1] text-seller-textsecondary" };
+      return {
+        label: status,
+        cls: "bg-[#EAE6E1] text-seller-textsecondary",
+      };
   }
 }
 

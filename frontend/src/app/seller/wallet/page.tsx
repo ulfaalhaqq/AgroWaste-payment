@@ -96,6 +96,7 @@ export default function SellerWalletPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const PAGE_SIZE = 10;
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
   const fetchWallet = () => {
@@ -127,28 +128,34 @@ export default function SellerWalletPage() {
 
   const filteredWithdrawals = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return withdrawals;
+    const filtered = !q
+      ? withdrawals
+      : withdrawals.filter((w) => {
+          const { label } = withdrawalStatusInfo(w.status);
+          const haystack = [
+            w.bank_name,
+            w.bank_account_number,
+            w.bank_account_name,
+            w.status,
+            label,
+            w.admin_note ?? "",
+            String(w.amount),
+            String(w.net_amount),
+            formatRupiah(w.amount),
+            formatDate(w.created_at),
+          ]
+            .join(" ")
+            .toLowerCase();
 
-    return withdrawals.filter((w) => {
-      const { label } = withdrawalStatusInfo(w.status);
-      const haystack = [
-        w.bank_name,
-        w.bank_account_number,
-        w.bank_account_name,
-        w.status,
-        label,
-        w.admin_note ?? "",
-        String(w.amount),
-        String(w.net_amount),
-        formatRupiah(w.amount),
-        formatDate(w.created_at),
-      ]
-        .join(" ")
-        .toLowerCase();
+          return haystack.includes(q);
+        });
 
-      return haystack.includes(q);
+    return [...filtered].sort((a, b) => {
+      const diff =
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      return sortOrder === "asc" ? diff : -diff;
     });
-  }, [withdrawals, searchQuery]);
+  }, [withdrawals, searchQuery, sortOrder]);
 
   const totalPages = Math.max(
     1,
@@ -163,7 +170,7 @@ export default function SellerWalletPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, withdrawals.length]);
+  }, [searchQuery, sortOrder, withdrawals.length]);
 
   // Penarikan TERAKHIR berdasarkan created_at (urutan dari API tidak dijamin
   // terbaru duluan), dipakai untuk mengecek jeda minimal 24 jam.
@@ -428,15 +435,50 @@ export default function SellerWalletPage() {
                 </span>
               </div>
 
-              <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari bank, rekening, nominal, status..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-seller-warmbg border border-seller-hairline rounded-lg text-xs text-seller-textprimary placeholder:text-seller-textsecondary/70 focus:outline-none focus:ring-1 focus:ring-seller-primary"
-                />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
+                <div className="relative w-full sm:w-56">
+                  <Search className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari bank, rekening, nominal, status..."
+                    className="w-full pl-8 pr-3 py-1.5 bg-[#F9F8F6] border border-seller-hairline rounded-xl text-xs text-seller-textprimary placeholder:text-seller-textsecondary/70 focus:outline-none focus:ring-1 focus:ring-seller-primary"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))
+                  }
+                  className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F1EA] border border-seller-hairline rounded-xl text-xs font-bold text-seller-textprimary transition-colors shrink-0 cursor-pointer"
+                  title="Urutkan berdasarkan tanggal penarikan"
+                >
+                  <svg
+                    className="w-3.5 h-3.5 text-seller-primary"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    {sortOrder === "asc" ? (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M3 4h13M3 8h9M3 12h5m6 8V4m0 16l-4-4m4 4l4-4"
+                      />
+                    ) : (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M3 4h5m-5 4h9m-9 4h13M16 4v16m0-16l-4 4m4-4l4 4"
+                      />
+                    )}
+                  </svg>
+                  {sortOrder === "asc" ? "Terlama" : "Terbaru"}
+                </button>
               </div>
             </div>
 
