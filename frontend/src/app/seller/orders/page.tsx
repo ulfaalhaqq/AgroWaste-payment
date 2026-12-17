@@ -58,16 +58,22 @@ function formatDate(d: string) {
   }).format(new Date(d));
 }
 
-function statusBadge(status: string): { label: string; cls: string } {
+function statusBadge(status: string): {
+  label: string;
+  secondLine?: string;
+  cls: string;
+} {
   switch (status) {
     case "menunggu_pembayaran":
       return {
-        label: "Menunggu Pembayaran",
+        label: "Menunggu",
+        secondLine: "Pembayaran",
         cls: "bg-amber-100 text-amber-700",
       };
     case "menunggu_konfirmasi":
       return {
-        label: "Menunggu Konfirmasi",
+        label: "Menunggu",
+        secondLine: "Konfirmasi",
         cls: "bg-amber-100 text-amber-700",
       };
     case "dikonfirmasi":
@@ -88,9 +94,6 @@ function statusBadge(status: string): { label: string; cls: string } {
   }
 }
 
-// Label metode pembayaran yang enak dibaca.
-// "midtrans" khusus ditampilkan sebagai "QRIS (Midtrans)" karena
-// itu satu-satunya metode yang diproses lewat Midtrans Snap saat ini.
 function paymentMethodLabel(metode?: string) {
   switch (metode) {
     case "cod":
@@ -99,18 +102,13 @@ function paymentMethodLabel(metode?: string) {
       return "QRIS (Midtrans)";
     case "manual":
       return "Transfer Manual";
+    case "wallet":
+      return "Dompet Internal";
     default:
       return metode ?? "—";
   }
 }
 
-// Status pembayaran ongkir ke kurir.
-// - midtrans (QRIS) & manual (transfer bank): ongkir SUDAH termasuk
-//   di tagihan awal saat checkout (subtotal_produk + ongkir dibayar
-//   sekaligus), jadi otomatis LUNAS begitu order dikonfirmasi.
-// - cod: uang baru pindah tangan saat barang sampai, jadi status
-//   lunas/belumnya masih bergantung pada konfirmasi manual kurir
-//   (disimpan di localStorage lewat form bukti serah terima).
 function getOngkirPaymentInfo(order: Order) {
   const isCod = order.metode_pembayaran === "cod";
 
@@ -185,7 +183,6 @@ function OrdersContent() {
         ? orders.filter((o) => allowedStatuses.includes(o.status))
         : orders;
 
-    // Filter pencarian: nomor pesanan atau nama produk (semua item)
     const q = search.trim().toLowerCase();
     if (q) {
       result = result.filter((o) => {
@@ -200,7 +197,6 @@ function OrdersContent() {
       });
     }
 
-    // Urutkan berdasarkan tanggal pesanan
     result = [...result].sort((a, b) => {
       const diff =
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
@@ -320,12 +316,12 @@ function OrdersContent() {
         {!loading &&
           order &&
           (() => {
-            const { label, cls } = statusBadge(order.status);
+            const { label, secondLine, cls } = statusBadge(order.status);
+            const fullStatusLabel = secondLine
+              ? `${label} ${secondLine}`
+              : label;
             const items = order.items ?? [];
 
-            // Breakdown subtotal & ongkir. Untuk pesanan lama (sebelum
-            // field ini ada di backend), fallback ke total_price penuh
-            // sebagai subtotal dan ongkir 0, biar tidak error.
             const hasBreakdown =
               order.subtotal_produk !== undefined &&
               order.ongkir !== undefined;
@@ -435,7 +431,7 @@ function OrdersContent() {
                           <span
                             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider ${cls}`}
                           >
-                            {label}
+                            {fullStatusLabel}
                           </span>
                         </div>
                         <div>
@@ -450,11 +446,6 @@ function OrdersContent() {
                           <span className="text-[10px] font-bold text-seller-textsecondary tracking-wider block mb-2">
                             PENDAPATAN PRODUK
                           </span>
-                          {/* Sengaja pakai subtotalProduk, BUKAN order.total_price.
-                              total_price = subtotal_produk + ongkir (uang yang
-                              dibayar buyer). Ongkir itu jatah kurir, bukan
-                              pendapatan seller, jadi tidak ikut ditampilkan
-                              di sini supaya tidak tercampur. */}
                           <span className="text-lg font-bold text-seller-semgreen font-tabular">
                             {formatRupiah(subtotalProduk)}
                           </span>
@@ -618,7 +609,6 @@ function OrdersContent() {
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                              {/* Foto Pickup */}
                               <div className="p-4 bg-seller-warmbg/50 border border-seller-hairline rounded-xl space-y-2">
                                 <span className="text-xs font-bold text-seller-textprimary block">
                                   Foto Bukti Pengambilan (Peternak)
@@ -643,7 +633,6 @@ function OrdersContent() {
                                 )}
                               </div>
 
-                              {/* Foto Delivery */}
                               <div className="p-4 bg-seller-warmbg/50 border border-seller-hairline rounded-xl space-y-2">
                                 <span className="text-xs font-bold text-seller-textprimary block">
                                   Foto Bukti Penyerahan (Diterima Pembeli)
@@ -775,7 +764,7 @@ function OrdersContent() {
   return (
     <>
       <div className="space-y-6 animate-fade-in pb-10">
-        <h2 className="text-3xl font-bold tracking-tight text-seller-textprimary mb-6">
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-seller-textprimary mb-6">
           Daftar Pesanan
         </h2>
 
@@ -792,7 +781,7 @@ function OrdersContent() {
         )}
 
         <div className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden">
-          {/* Tab Bar + Toolbar Pencarian & Urutkan */}
+          {/* Tab Bar + Toolbar Pencarian & Urutkan (Posisi Sejajar Kiri-Kanan) */}
           <div className="p-4 sm:p-6 border-b border-seller-hairline flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4">
             <div className="flex flex-wrap sm:flex-nowrap overflow-x-auto bg-seller-warmbg p-1 rounded-xl gap-1 max-w-full">
               {Object.keys(TAB_MAP).map((tab) => (
@@ -870,104 +859,247 @@ function OrdersContent() {
             </div>
           </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
-                <tr>
-                  <th className="pl-6 pr-3 py-4 w-16 text-center">No</th>
-                  <th className="px-6 py-4">Detail Pesanan</th>
-                  <th className="px-6 py-4">Pendapatan Produk</th>
-                  <th className="px-6 py-4">Pembayaran</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-seller-hairline bg-white">
-                {loading && (
+          {/* State Loading / Kosong */}
+          {loading && (
+            <div className="px-6 py-10 text-center text-seller-textsecondary text-xs animate-pulse bg-white">
+              Memuat pesanan...
+            </div>
+          )}
+          {!loading && visible.length === 0 && (
+            <div className="px-6 py-10 text-center text-seller-textsecondary text-xs bg-white">
+              {search
+                ? "Tidak ada pesanan yang cocok dengan pencarian."
+                : "Tidak ada pesanan."}
+            </div>
+          )}
+
+          {/* Tampilan Mobile: Card List (< md) */}
+          {!loading && paginatedOrders.length > 0 && (
+            <div className="md:hidden divide-y divide-seller-hairline bg-white">
+              {paginatedOrders.map((order, index) => {
+                const rowNumber = (safePage - 1) * ORDERS_PER_PAGE + index + 1;
+                const { label, secondLine, cls } = statusBadge(order.status);
+                const fullStatusLabel = secondLine
+                  ? `${label} ${secondLine}`
+                  : label;
+                const orderNo =
+                  order.order_number ?? order.id.slice(0, 8).toUpperCase();
+                const productName =
+                  order.items?.[0]?.product?.name ??
+                  order.product?.name ??
+                  "Pesanan AgroWaste";
+                const extraItemCount = Math.max(
+                  0,
+                  (order.items?.length ?? 1) - 1,
+                );
+                const isPending =
+                  order.status === "menunggu_pembayaran" ||
+                  order.status === "menunggu_konfirmasi";
+                const hasBreakdown =
+                  order.subtotal_produk !== undefined &&
+                  order.ongkir !== undefined;
+                const pendapatanProduk = hasBreakdown
+                  ? Number(order.subtotal_produk)
+                  : Number(order.total_price);
+
+                return (
+                  <div key={order.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-[11px] font-bold text-seller-semgreen font-tabular">
+                          #{rowNumber} · #{orderNo}
+                        </span>
+                        <div className="text-[11px] text-seller-textsecondary">
+                          {formatDate(order.created_at)}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase shrink-0 ${cls}`}
+                      >
+                        {fullStatusLabel}
+                      </span>
+                    </div>
+
+                    <div>
+                      <div className="font-semibold text-seller-textprimary text-sm leading-snug break-words">
+                        {productName}
+                      </div>
+                      {extraItemCount > 0 && (
+                        <div className="mt-1">
+                          <Link
+                            href={`/seller/orders?id=${order.id}`}
+                            title={`Lihat semua ${extraItemCount + 1} produk dalam pesanan ini`}
+                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold font-tabular bg-red-100 text-red-700 border border-red-200 hover:bg-red-200/70 transition-colors"
+                          >
+                            +{extraItemCount} produk lainnya
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs bg-[#F9F8F6] rounded-xl px-3 py-2 border border-seller-hairline/70">
+                      <span className="text-seller-textsecondary">
+                        {paymentMethodLabel(order.metode_pembayaran)}
+                      </span>
+                      <span className="font-bold text-seller-textprimary font-tabular">
+                        {formatRupiah(pendapatanProduk)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Link
+                          href={`/seller/orders?id=${order.id}`}
+                          className="inline-block px-3 py-1.5 border border-seller-primary text-seller-primary rounded-lg text-xs font-bold hover:bg-seller-primary hover:text-white transition-colors"
+                        >
+                          Detail
+                        </Link>
+                        {isPending && (
+                          <>
+                            <button
+                              onClick={() =>
+                                handleProcess(order, "dikonfirmasi")
+                              }
+                              disabled={processingId === order.id}
+                              className="px-3 py-1.5 bg-seller-primary text-white rounded-lg text-xs font-bold hover:bg-seller-primary-hover transition-colors disabled:opacity-60"
+                            >
+                              Terima
+                            </button>
+                            <button
+                              onClick={() => {
+                                setRejectingOrder(order);
+                                setRejectionReason("");
+                                setActionError(null);
+                              }}
+                              disabled={processingId === order.id}
+                              className="px-3 py-1.5 border border-red-400 text-red-600 rounded-lg text-xs font-bold hover:bg-red-50 transition-colors disabled:opacity-60"
+                            >
+                              Tolak
+                            </button>
+                          </>
+                        )}
+                        {order.status === "dikonfirmasi" &&
+                          order.metode_pengiriman === "logistik" && (
+                            <button
+                              onClick={() =>
+                                handleUpdateStatus(order, "dikirim")
+                              }
+                              disabled={processingId === order.id}
+                              className="px-3 py-1.5 bg-seller-primary text-white rounded-lg text-xs font-bold hover:bg-seller-primary-hover transition-colors disabled:opacity-60"
+                            >
+                              Kirim
+                            </button>
+                          )}
+                      </div>
+                      {order.status === "dikonfirmasi" &&
+                        order.metode_pengiriman !== "logistik" && (
+                          <span className="inline-flex items-center px-2.5 py-1 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg text-[11px] font-bold">
+                            Ambil Sendiri (Pickup)
+                          </span>
+                        )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Tampilan Desktop: Tabel Proporsional Tanpa Geser (>= md) */}
+          {!loading && paginatedOrders.length > 0 && (
+            <div className="hidden md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-[#F9F8F6] text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider border-b border-seller-hairline">
                   <tr>
-                    <td
-                      colSpan={6}
-                      className="px-6 py-8 text-center text-seller-textsecondary text-xs animate-pulse"
-                    >
-                      Memuat pesanan...
-                    </td>
+                    <th className="pl-4 pr-2 py-3.5 w-11 text-center">No</th>
+                    <th className="px-3 py-3.5 w-[180px] max-w-[180px]">
+                      Detail Pesanan
+                    </th>
+                    <th className="px-3 py-3.5 text-center whitespace-nowrap">
+                      Pendapatan Produk
+                    </th>
+                    <th className="px-3 py-3.5 text-center">Pembayaran</th>
+                    <th className="px-3 py-3.5 text-center">Status</th>
+                    <th className="pl-3 pr-4 py-3.5 text-left">Aksi</th>
                   </tr>
-                )}
-                {!loading && visible.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-6 py-8 text-center text-seller-textsecondary text-xs"
-                    >
-                      {search
-                        ? "Tidak ada pesanan yang cocok dengan pencarian."
-                        : "Tidak ada pesanan."}
-                    </td>
-                  </tr>
-                )}
-                {!loading &&
-                  paginatedOrders.map((order, index) => {
-                    const rowNumber = (safePage - 1) * ORDERS_PER_PAGE + index + 1;
-                    const { label, cls } = statusBadge(order.status);
-                    const orderId =
+                </thead>
+                <tbody className="divide-y divide-seller-hairline bg-white">
+                  {paginatedOrders.map((order, index) => {
+                    const rowNumber =
+                      (safePage - 1) * ORDERS_PER_PAGE + index + 1;
+                    const { label, secondLine, cls } = statusBadge(
+                      order.status,
+                    );
+                    const orderNo =
                       order.order_number ?? order.id.slice(0, 8).toUpperCase();
                     const productName =
                       order.items?.[0]?.product?.name ??
                       order.product?.name ??
                       "Pesanan AgroWaste";
+                    const extraItemCount = Math.max(
+                      0,
+                      (order.items?.length ?? 1) - 1,
+                    );
                     const isPending =
                       order.status === "menunggu_pembayaran" ||
                       order.status === "menunggu_konfirmasi";
-                    // Pendapatan seller = subtotal_produk saja, TANPA ongkir.
-                    // order.total_price adalah total yang dibayar buyer
-                    // (subtotal_produk + ongkir), jadi tidak dipakai di sini
-                    // agar pendapatan seller tidak tercampur uang kurir.
                     const hasBreakdown =
                       order.subtotal_produk !== undefined &&
                       order.ongkir !== undefined;
                     const pendapatanProduk = hasBreakdown
                       ? Number(order.subtotal_produk)
                       : Number(order.total_price);
+
                     return (
                       <tr
                         key={order.id}
-                        className="hover:bg-seller-warmbg/30 transition-colors"
+                        className="hover:bg-seller-warmbg/30 transition-colors align-middle"
                       >
-                        <td className="pl-6 pr-3 py-4 text-xs font-bold text-seller-textsecondary font-tabular text-center">
+                        <td className="pl-4 pr-2 py-4 text-xs font-bold text-seller-textsecondary font-tabular text-center whitespace-nowrap">
                           {rowNumber}
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="font-bold text-seller-semgreen text-xs mb-1">
-                            #{orderId}
+                        <td className="px-3 py-4 w-[180px] max-w-[180px]">
+                          <div className="font-bold text-seller-semgreen text-xs mb-0.5 whitespace-nowrap">
+                            #{orderNo}
                           </div>
-                          <div className="text-[10px] text-seller-textsecondary mb-1">
+                          <div className="text-[11px] text-seller-textsecondary mb-1 whitespace-nowrap">
                             {formatDate(order.created_at)}
                           </div>
-                          <div className="font-semibold text-seller-textprimary text-sm">
+                          <div className="font-semibold text-seller-textprimary text-sm leading-snug break-words whitespace-normal">
                             {productName}
                           </div>
+                          {extraItemCount > 0 && (
+                            <div className="mt-1">
+                              <Link
+                                href={`/seller/orders?id=${order.id}`}
+                                title={`Lihat semua ${extraItemCount + 1} produk dalam pesanan ini`}
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold font-tabular bg-red-100 text-red-700 border border-red-200 hover:bg-red-200/70 transition-colors"
+                              >
+                                +{extraItemCount} produk lainnya
+                              </Link>
+                            </div>
+                          )}
                         </td>
-                        <td className="px-6 py-4 font-bold text-seller-textprimary font-tabular">
+                        <td className="px-3 py-4 font-bold text-seller-textprimary font-tabular text-center whitespace-nowrap">
                           {formatRupiah(pendapatanProduk)}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-4 text-center">
                           <span className="text-xs font-semibold text-seller-textsecondary">
                             {paymentMethodLabel(order.metode_pembayaran)}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-4 text-center">
                           <span
-                            className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase ${cls}`}
+                            className={`inline-flex flex-col items-center justify-center px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase leading-tight ${cls}`}
                           >
-                            {label}
+                            <span>{label}</span>
+                            {secondLine && <span>{secondLine}</span>}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2">
+                        <td className="pl-3 pr-4 py-4">
+                          <div className="grid grid-cols-2 gap-1.5 w-fit">
                             <Link
                               href={`/seller/orders?id=${order.id}`}
-                              className="inline-block px-3 py-1.5 border border-seller-primary text-seller-primary rounded-lg text-xs font-bold hover:bg-seller-primary hover:text-white transition-colors"
+                              className="inline-flex items-center justify-center px-2.5 py-1.5 border border-seller-primary text-seller-primary rounded-lg text-xs font-bold hover:bg-seller-primary hover:text-white transition-colors whitespace-nowrap"
                             >
                               Detail
                             </Link>
@@ -978,7 +1110,7 @@ function OrdersContent() {
                                     handleProcess(order, "dikonfirmasi")
                                   }
                                   disabled={processingId === order.id}
-                                  className="px-3 py-1.5 bg-seller-primary text-white rounded-lg text-xs font-bold hover:bg-seller-primary-hover transition-colors disabled:opacity-60"
+                                  className="inline-flex items-center justify-center px-2.5 py-1.5 bg-seller-primary text-white rounded-lg text-xs font-bold hover:bg-seller-primary-hover transition-colors disabled:opacity-60 whitespace-nowrap"
                                 >
                                   Terima
                                 </button>
@@ -989,7 +1121,7 @@ function OrdersContent() {
                                     setActionError(null);
                                   }}
                                   disabled={processingId === order.id}
-                                  className="px-3 py-1.5 border border-red-400 text-red-600 rounded-lg text-xs font-bold hover:bg-red-50 transition-colors disabled:opacity-60"
+                                  className="inline-flex items-center justify-center px-2.5 py-1.5 border border-red-400 text-red-600 rounded-lg text-xs font-bold hover:bg-red-50 transition-colors disabled:opacity-60 whitespace-nowrap"
                                 >
                                   Tolak
                                 </button>
@@ -1002,13 +1134,13 @@ function OrdersContent() {
                                     handleUpdateStatus(order, "dikirim")
                                   }
                                   disabled={processingId === order.id}
-                                  className="px-3 py-1.5 bg-seller-primary text-white rounded-lg text-xs font-bold hover:bg-seller-primary-hover transition-colors disabled:opacity-60"
+                                  className="inline-flex items-center justify-center px-2.5 py-1.5 bg-seller-primary text-white rounded-lg text-xs font-bold hover:bg-seller-primary-hover transition-colors disabled:opacity-60 whitespace-nowrap"
                                 >
                                   Kirim
                                 </button>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg text-xs font-bold">
-                                  Ambil Sendiri (Pickup)
+                                <span className="col-span-2 inline-flex items-center justify-center px-2.5 py-1 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg text-[10px] font-bold leading-tight text-center">
+                                  Ambil Sendiri
                                 </span>
                               ))}
                           </div>
@@ -1016,9 +1148,10 @@ function OrdersContent() {
                       </tr>
                     );
                   })}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <div className="p-4 border-t border-seller-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-seller-textsecondary bg-[#F9F8F6]">
             <span className="font-tabular">
