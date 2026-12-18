@@ -195,13 +195,19 @@ class OrderService
      */
     public function processOrderBySeller(string $orderId, string $status, ?string $reason = null)
     {
-        $order = \App\Models\Order::findOrFail($orderId);
+        $order = \App\Models\Order::with('payment.proof')->findOrFail($orderId);
 
         $isCod = $order->metode_pembayaran === 'cod';
         $isLogistik = $order->metode_pengiriman === 'logistik';
+        $hasManualProof = $order->metode_pembayaran === 'manual' && $order->payment?->proof !== null;
+
+        $allowedInitialStatuses = ($isCod || $hasManualProof)
+            ? ['menunggu_pembayaran', 'menunggu_konfirmasi']
+            : ['menunggu_konfirmasi'];
+
         $allowedFrom = [
-            'dikonfirmasi' => $isCod ? ['menunggu_pembayaran'] : ['menunggu_konfirmasi'],
-            'ditolak' => $isCod ? ['menunggu_pembayaran'] : ['menunggu_konfirmasi'],
+            'dikonfirmasi' => $allowedInitialStatuses,
+            'ditolak' => $allowedInitialStatuses,
             'dikirim' => $isLogistik ? ['dikonfirmasi'] : [],
         ];
 
@@ -217,6 +223,9 @@ class OrderService
         ]);
 
         if ($status === 'dikonfirmasi' && in_array($order->metode_pembayaran, ['midtrans', 'manual', 'wallet'])) {
+            if ($order->metode_pembayaran === 'manual' && $order->payment && $order->payment->status !== 'sukses') {
+                $order->payment->update(['status' => 'sukses']);
+            }
             $this->paymentService->creditSellerWallet($order);
         }
 
