@@ -58,7 +58,17 @@ function LoginPageContent() {
       saveAuth(token, user);
       window.dispatchEvent(new Event("auth-change"));
 
-      const destination = callbackUrl ?? redirectByRole(user.role);
+      const defaultDestination = redirectByRole(user.role);
+      const isBuyerPage =
+        callbackUrl === "/" ||
+        callbackUrl?.startsWith("/marketplace") ||
+        callbackUrl?.startsWith("/pesanan");
+
+      const destination =
+        callbackUrl && (user.role === "pembeli" || !isBuyerPage)
+          ? callbackUrl
+          : defaultDestination;
+
       router.push(destination);
       router.refresh();
     } catch {
@@ -138,7 +148,7 @@ function LoginPageContent() {
                 Kata Sandi
               </label>
             </div>
-    
+
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <svg

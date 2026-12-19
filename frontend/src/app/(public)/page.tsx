@@ -9,6 +9,7 @@ import { Marquee } from "@/components/public/Marquee";
 import FeaturedProducts from "@/components/public/FeaturedProducts";
 import MapCn, { SellerInfo } from "@/components/public/MapCn";
 import { apiFetch } from "@/lib/api";
+import { getUser } from "@/lib/auth";
 
 interface ImpactData {
   total_waste_managed_kg: number;
@@ -56,6 +57,19 @@ export default function HomePage() {
   const [loadingSellers, setLoadingSellers] = useState(true);
   const [impactData, setImpactData] = useState<ImpactData | null>(null);
   const [loadingImpact, setLoadingImpact] = useState(true);
+
+  useEffect(() => {
+    const user = getUser();
+    if (!user) return;
+
+    if (user.role === "peternak") {
+      router.replace("/seller");
+    } else if (user.role === "admin") {
+      router.replace("/admin");
+    } else if (user.role === "logistik") {
+      router.replace("/courier");
+    }
+  }, [router]);
 
   useEffect(() => {
     apiFetch("/dashboard/impact")
