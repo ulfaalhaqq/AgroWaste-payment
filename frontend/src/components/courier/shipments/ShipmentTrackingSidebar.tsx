@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Shipment } from "@/types/shipment";
 import { useShipmentTrackingMap } from "@/hooks/useShipmentTrackingMap";
 import {
@@ -13,11 +13,63 @@ interface ShipmentTrackingSidebarProps {
 }
 
 const GIS_MAP_ID = "gis-map-desktop";
+const STICKY_TOP_PX = 84; // Jarak dari atas layar (di bawah navbar header)
 
 export function ShipmentTrackingSidebar({
   selectedShipment,
 }: ShipmentTrackingSidebarProps) {
   useShipmentTrackingMap(GIS_MAP_ID, selectedShipment);
+
+  const wrapperRef = useRef<HTMLElement | null>(null);
+  const [fixedStyle, setFixedStyle] = useState<{
+    isFixed: boolean;
+    left: number;
+    width: number;
+  }>({
+    isFixed: false,
+    left: 0,
+    width: 0,
+  });
+
+  useEffect(() => {
+    const updatePosition = () => {
+      if (window.innerWidth < 1024 || !wrapperRef.current) {
+        setFixedStyle((prev) =>
+          prev.isFixed ? { isFixed: false, left: 0, width: 0 } : prev,
+        );
+        return;
+      }
+
+      const rect = wrapperRef.current.getBoundingClientRect();
+      if (rect.top <= STICKY_TOP_PX) {
+        setFixedStyle({
+          isFixed: true,
+          left: rect.left,
+          width: rect.width,
+        });
+      } else {
+        setFixedStyle((prev) =>
+          prev.isFixed ? { isFixed: false, left: 0, width: 0 } : prev,
+        );
+      }
+    };
+
+    updatePosition();
+    window.addEventListener("scroll", updatePosition, { passive: true });
+    window.addEventListener("resize", updatePosition);
+
+    // Dengarkan juga scroll jika container <main> yang di-scroll (bukan window)
+    document.addEventListener("scroll", updatePosition, {
+      passive: true,
+      capture: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", updatePosition);
+      window.removeEventListener("resize", updatePosition);
+      document.removeEventListener("scroll", updatePosition, true);
+    };
+  }, []);
 
   const progressWidth = !selectedShipment
     ? "0%"
@@ -28,8 +80,24 @@ export function ShipmentTrackingSidebar({
         : "10%";
 
   return (
-    <div className="hidden lg:block lg:col-span-5 xl:col-span-4">
-      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-xl overflow-hidden shadow-2xs sticky top-20">
+    <aside
+      ref={wrapperRef}
+      className="hidden lg:block lg:col-span-5 xl:col-span-4"
+    >
+      <div
+        style={
+          fixedStyle.isFixed
+            ? {
+                position: "fixed",
+                top: `${STICKY_TOP_PX}px`,
+                left: `${fixedStyle.left}px`,
+                width: `${fixedStyle.width}px`,
+                zIndex: 20,
+              }
+            : undefined
+        }
+        className="bg-courier-surfacewhite border border-courier-hairline rounded-xl overflow-hidden shadow-2xs transition-shadow"
+      >
         <div className="px-4 py-3 flex justify-between items-center border-b border-courier-hairline bg-white">
           <h3 className="font-bold text-courier-textprimary text-xs sm:text-sm">
             GIS Active Tracking
@@ -84,6 +152,6 @@ export function ShipmentTrackingSidebar({
           </div>
         )}
       </div>
-    </div>
+    </aside>
   );
 }
