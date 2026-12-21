@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, CreditCard } from "lucide-react";
+import { ChevronDown, CreditCard, ListFilter } from "lucide-react";
 import { apiFetch, getProductImageUrl } from "@/lib/api";
 
 const ORDERS_PER_PAGE = 10;
@@ -40,6 +40,16 @@ const TAB_MAP: Record<string, string[]> = {
   Ditolak: ["ditolak"],
   Dibatalkan: ["dibatalkan"],
 };
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "Semua", label: "Semua Status" },
+  { value: "Menunggu", label: "Menunggu" },
+  { value: "Dikonfirmasi", label: "Dikonfirmasi" },
+  { value: "Dikirim", label: "Dikirim" },
+  { value: "Selesai", label: "Selesai" },
+  { value: "Ditolak", label: "Ditolak" },
+  { value: "Dibatalkan", label: "Dibatalkan" },
+];
 
 const PAYMENT_FILTER_OPTIONS = [
   { value: "", label: "Semua Pembayaran" },
@@ -1029,27 +1039,12 @@ function OrdersContent() {
         )}
 
         <div className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden">
-          {/* Tab Bar + Toolbar Pencarian, Filter Pembayaran & Urutkan */}
-          <div className="p-4 sm:p-6 border-b border-seller-hairline flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4">
-            <div className="flex flex-wrap sm:flex-nowrap overflow-x-auto bg-seller-warmbg p-1 rounded-xl gap-1 max-w-full">
-              {Object.keys(TAB_MAP).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-3 py-1.5 font-bold rounded-lg text-[11px] whitespace-nowrap transition-all cursor-pointer ${
-                    activeTab === tab
-                      ? "bg-seller-surfacewhite text-seller-primary shadow-sm"
-                      : "text-seller-textsecondary hover:text-seller-textprimary"
-                  }`}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap shrink-0">
-              <div className="relative w-full sm:w-44 xl:w-48">
+          {/* Toolbar: Kiri (Search, Status, Pembayaran) | Kanan (Pesanan Masuk, Terbaru/Terlama) */}
+          <div className="p-4 sm:p-6 border-b border-seller-hairline flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Ujung Kiri: Search, Filter Status & Filter Pembayaran */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap">
+              {/* Pencarian */}
+              <div className="relative w-full sm:w-52">
                 <svg
                   className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-seller-textsecondary"
                   fill="none"
@@ -1072,7 +1067,25 @@ function OrdersContent() {
                 />
               </div>
 
-              {/* Filter Metode Pembayaran */}
+              {/* Filter Status Pesanan (Dropdown) */}
+              <div className="relative w-full sm:w-44">
+                <ListFilter className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={activeTab}
+                  onChange={(e) => setActiveTab(e.target.value)}
+                  aria-label="Filter Status Pesanan"
+                  className="w-full appearance-none pl-8 pr-7 py-1.5 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs font-semibold text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary cursor-pointer"
+                >
+                  {STATUS_FILTER_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-seller-textsecondary pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+
+              {/* Filter Metode Pembayaran (Dropdown) */}
               <div className="relative w-full sm:w-44">
                 <CreditCard className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <select
@@ -1089,13 +1102,21 @@ function OrdersContent() {
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 text-seller-textsecondary pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
               </div>
+            </div>
+
+            {/* Ujung Kanan: Badge Pesanan Masuk & Tombol Terbaru/Terlama */}
+            <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-seller-primary-light text-seller-semgreen border border-seller-semgreen/25 text-xs font-bold font-tabular">
+                <span className="w-1.5 h-1.5 rounded-full bg-seller-semgreen" />
+                {visible.length} Pesanan Masuk
+              </span>
 
               <button
                 type="button"
                 onClick={() =>
                   setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))
                 }
-                className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F1EA] border border-seller-hairline rounded-xl text-xs font-bold text-seller-textprimary transition-colors shrink-0 cursor-pointer"
+                className="flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F4F1EA] border border-seller-hairline rounded-xl text-xs font-bold text-seller-textprimary transition-colors cursor-pointer"
                 title="Urutkan berdasarkan tanggal pesanan"
               >
                 <svg
@@ -1133,7 +1154,7 @@ function OrdersContent() {
           )}
           {!loading && visible.length === 0 && (
             <div className="px-6 py-10 text-center text-seller-textsecondary text-xs bg-white">
-              {search || paymentFilter
+              {search || paymentFilter || activeTab !== "Semua"
                 ? "Tidak ada pesanan yang cocok dengan filter."
                 : "Tidak ada pesanan."}
             </div>
