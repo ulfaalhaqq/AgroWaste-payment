@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ChevronDown, CreditCard } from "lucide-react";
 import { apiFetch, getProductImageUrl } from "@/lib/api";
 
 const ORDERS_PER_PAGE = 10;
@@ -39,6 +40,14 @@ const TAB_MAP: Record<string, string[]> = {
   Ditolak: ["ditolak"],
   Dibatalkan: ["dibatalkan"],
 };
+
+const PAYMENT_FILTER_OPTIONS = [
+  { value: "", label: "Semua Pembayaran" },
+  { value: "manual", label: "Transfer Manual" },
+  { value: "midtrans", label: "QRIS (Midtrans)" },
+  { value: "wallet", label: "Dompet Internal" },
+  { value: "cod", label: "COD (Bayar di Tempat)" },
+];
 
 function formatRupiah(n: string | number) {
   return new Intl.NumberFormat("id-ID", {
@@ -184,8 +193,9 @@ function OrdersContent() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // ---- Pencarian, Pengurutan & Paginasi ----
+  // ---- Pencarian, Filter Pembayaran, Pengurutan & Paginasi ----
   const [search, setSearch] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -211,6 +221,10 @@ function OrdersContent() {
         ? orders.filter((o) => allowedStatuses.includes(o.status))
         : orders;
 
+    if (paymentFilter) {
+      result = result.filter((o) => o.metode_pembayaran === paymentFilter);
+    }
+
     const q = search.trim().toLowerCase();
     if (q) {
       result = result.filter((o) => {
@@ -232,11 +246,11 @@ function OrdersContent() {
     });
 
     return result;
-  }, [orders, activeTab, search, sortOrder]);
+  }, [orders, activeTab, paymentFilter, search, sortOrder]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeTab, search, sortOrder, orders.length]);
+  }, [activeTab, paymentFilter, search, sortOrder, orders.length]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / ORDERS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -1015,7 +1029,7 @@ function OrdersContent() {
         )}
 
         <div className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden">
-          {/* Tab Bar + Toolbar Pencarian & Urutkan (Posisi Sejajar Kiri-Kanan) */}
+          {/* Tab Bar + Toolbar Pencarian, Filter Pembayaran & Urutkan */}
           <div className="p-4 sm:p-6 border-b border-seller-hairline flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4">
             <div className="flex flex-wrap sm:flex-nowrap overflow-x-auto bg-seller-warmbg p-1 rounded-xl gap-1 max-w-full">
               {Object.keys(TAB_MAP).map((tab) => (
@@ -1034,8 +1048,8 @@ function OrdersContent() {
               ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
-              <div className="relative w-full sm:w-48 xl:w-56">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap shrink-0">
+              <div className="relative w-full sm:w-44 xl:w-48">
                 <svg
                   className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-seller-textsecondary"
                   fill="none"
@@ -1056,6 +1070,24 @@ function OrdersContent() {
                   placeholder="Cari nomor atau produk..."
                   className="w-full pl-8 pr-3 py-1.5 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs focus:outline-none focus:ring-1 focus:ring-seller-primary"
                 />
+              </div>
+
+              {/* Filter Metode Pembayaran */}
+              <div className="relative w-full sm:w-44">
+                <CreditCard className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={paymentFilter}
+                  onChange={(e) => setPaymentFilter(e.target.value)}
+                  aria-label="Filter Metode Pembayaran"
+                  className="w-full appearance-none pl-8 pr-7 py-1.5 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs font-semibold text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary cursor-pointer"
+                >
+                  {PAYMENT_FILTER_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-seller-textsecondary pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
               </div>
 
               <button
@@ -1101,8 +1133,8 @@ function OrdersContent() {
           )}
           {!loading && visible.length === 0 && (
             <div className="px-6 py-10 text-center text-seller-textsecondary text-xs bg-white">
-              {search
-                ? "Tidak ada pesanan yang cocok dengan pencarian."
+              {search || paymentFilter
+                ? "Tidak ada pesanan yang cocok dengan filter."
                 : "Tidak ada pesanan."}
             </div>
           )}
