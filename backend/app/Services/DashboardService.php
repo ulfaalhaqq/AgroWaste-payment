@@ -68,14 +68,25 @@ class DashboardService
     public function getSellerStats(): array
     {
         $user = Auth::user();
-        $profileId = $user->peternakProfile->id; // untuk products (peternak_profile_id)
-        $userId    = $user->id;                  // untuk orders (peternak_id = user_id peternak)
+        $profileId = $user->peternakProfile?->id; // untuk products (peternak_profile_id)
+        $userId    = $user->id;                   // untuk orders (peternak_id = user_id peternak)
+
+        $newOrdersCount = Order::where(function ($q) use ($userId, $profileId) {
+                $q->where('peternak_id', $userId);
+                if ($profileId) {
+                    $q->orWhereHas('product', function ($pq) use ($profileId) {
+                        $pq->where('peternak_profile_id', $profileId);
+                    });
+                }
+            })
+            ->whereIn('status', ['menunggu_pembayaran', 'menunggu_konfirmasi'])
+            ->count();
 
         // KPI Card Peternak
         return [
             'total_produk'     => Product::where('peternak_profile_id', $profileId)->count(),
-            'pesanan_baru'     => Order::where('peternak_id', $userId)->where('status', 'menunggu_pembayaran')->count(),
-            'total_terjual_kg' => $user->peternakProfile->total_sold_kg,
+            'pesanan_baru'     => $newOrdersCount,
+            'total_terjual_kg' => $user->peternakProfile?->total_sold_kg ?? 0,
             'total_pendapatan' => Order::where('peternak_id', $userId)->where('status', 'selesai')->sum('total_price'),
 
             // Grafik penjualan 7 hari terakhir
