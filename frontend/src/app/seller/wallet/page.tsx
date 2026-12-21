@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle,
+  ChevronDown,
   Clock,
   ExternalLink,
   Eye,
   FileImage,
+  Filter,
   Search,
   Wallet,
   X,
@@ -41,6 +43,17 @@ const WITHDRAWAL_FEE = 2500;
 // Backend hanya menghitung penarikan berstatus ini untuk jeda 24 jam dan
 // penarikan gratis pertama tiap bulan (yang "ditolak" tidak dihitung).
 const COUNTED_STATUSES = ["pending", "diproses", "selesai"];
+
+const STATUS_FILTER_OPTIONS: Array<{
+  value: "" | Withdrawal["status"];
+  label: string;
+}> = [
+  { value: "", label: "Semua Status" },
+  { value: "pending", label: "Menunggu" },
+  { value: "diproses", label: "Diproses" },
+  { value: "selesai", label: "Selesai" },
+  { value: "ditolak", label: "Ditolak" },
+];
 
 function formatRupiah(n: string | number) {
   return new Intl.NumberFormat("id-ID", {
@@ -96,6 +109,9 @@ export default function SellerWalletPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const PAGE_SIZE = 10;
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"" | Withdrawal["status"]>(
+    "",
+  );
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -128,34 +144,37 @@ export default function SellerWalletPage() {
 
   const filteredWithdrawals = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const filtered = !q
-      ? withdrawals
-      : withdrawals.filter((w) => {
-          const { label } = withdrawalStatusInfo(w.status);
-          const haystack = [
-            w.bank_name,
-            w.bank_account_number,
-            w.bank_account_name,
-            w.status,
-            label,
-            w.admin_note ?? "",
-            String(w.amount),
-            String(w.net_amount),
-            formatRupiah(w.amount),
-            formatDate(w.created_at),
-          ]
-            .join(" ")
-            .toLowerCase();
+    const filtered = withdrawals.filter((w) => {
+      if (statusFilter && w.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
 
-          return haystack.includes(q);
-        });
+      const { label } = withdrawalStatusInfo(w.status);
+      const haystack = [
+        w.bank_name,
+        w.bank_account_number,
+        w.bank_account_name,
+        w.status,
+        label,
+        w.admin_note ?? "",
+        String(w.amount),
+        String(w.net_amount),
+        formatRupiah(w.amount),
+        formatDate(w.created_at),
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      return haystack.includes(q);
+    });
 
     return [...filtered].sort((a, b) => {
       const diff =
         new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       return sortOrder === "asc" ? diff : -diff;
     });
-  }, [withdrawals, searchQuery, sortOrder]);
+  }, [withdrawals, searchQuery, statusFilter, sortOrder]);
 
   const totalPages = Math.max(
     1,
@@ -170,7 +189,7 @@ export default function SellerWalletPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, sortOrder, withdrawals.length]);
+  }, [searchQuery, statusFilter, sortOrder, withdrawals.length]);
 
   // Penarikan TERAKHIR berdasarkan created_at (urutan dari API tidak dijamin
   // terbaru duluan), dipakai untuk mengecek jeda minimal 24 jam.
@@ -425,26 +444,51 @@ export default function SellerWalletPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Riwayat Penarikan */}
           <div className="lg:col-span-8 bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden">
-            <div className="p-5 border-b border-seller-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center justify-between sm:justify-start gap-3">
-                <h3 className="text-base font-bold text-seller-textprimary">
+            <div className="p-5 border-b border-seller-hairline flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+              {/* Judul + Button/Badge Hijau Total Transaksi di bawahnya */}
+              <div className="flex flex-col items-start gap-1.5 shrink-0">
+                <h3 className="text-base font-bold text-seller-textprimary leading-tight">
                   Riwayat Penarikan
                 </h3>
-                <span className="text-[10px] font-bold text-seller-textsecondary uppercase tracking-wider">
-                  {filteredWithdrawals.length} transaksi
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-seller-primary-light text-seller-semgreen border border-seller-semgreen/25 text-[11px] font-bold font-tabular">
+                  <span className="w-1.5 h-1.5 rounded-full bg-seller-semgreen" />
+                  {filteredWithdrawals.length} Transaksi
                 </span>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
-                <div className="relative w-full sm:w-56">
+              {/* Filter Pencarian, Filter Status, & Urutkan */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap">
+                <div className="relative w-full sm:w-48">
                   <Search className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari bank, rekening, nominal, status..."
+                    placeholder="Cari bank, rekening, nominal..."
                     className="w-full pl-8 pr-3 py-1.5 bg-[#F9F8F6] border border-seller-hairline rounded-xl text-xs text-seller-textprimary placeholder:text-seller-textsecondary/70 focus:outline-none focus:ring-1 focus:ring-seller-primary"
                   />
+                </div>
+
+                {/* Filter Status */}
+                <div className="relative w-full sm:w-36">
+                  <Filter className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <select
+                    value={statusFilter}
+                    onChange={(e) =>
+                      setStatusFilter(
+                        e.target.value as "" | Withdrawal["status"],
+                      )
+                    }
+                    aria-label="Filter Status Penarikan"
+                    className="w-full appearance-none pl-8 pr-7 py-1.5 bg-[#F9F8F6] border border-seller-hairline rounded-xl text-xs font-semibold text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary cursor-pointer"
+                  >
+                    {STATUS_FILTER_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-seller-textsecondary pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                 </div>
 
                 <button
@@ -506,7 +550,7 @@ export default function SellerWalletPage() {
                     Tidak ada transaksi yang cocok
                   </p>
                   <p className="text-xs text-seller-textsecondary mt-1">
-                    Coba ubah atau hapus kata kunci pencarian.
+                    Coba ubah filter status atau kata kunci pencarian.
                   </p>
                 </div>
               )}
