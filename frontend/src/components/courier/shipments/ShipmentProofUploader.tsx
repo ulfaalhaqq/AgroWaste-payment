@@ -1,5 +1,8 @@
-import React from "react";
-import { Camera } from "lucide-react";
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { AlertCircle, Camera, CheckCircle2 } from "lucide-react";
 import { ProofItem, Shipment } from "@/types/shipment";
 import { formatRupiah, getOrderShippingCost } from "@/utils/shipmentPageHelpers";
 
@@ -14,6 +17,19 @@ export function ShipmentProofUploader({
   proof,
   onUpdateProof,
 }: ShipmentProofUploaderProps) {
+  const [showOngkirConfirm, setShowOngkirConfirm] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const shippingCostFormatted = formatRupiah(getOrderShippingCost(shipment));
+  const orderNo =
+    shipment.order?.order_number || shipment.id.slice(0, 8).toUpperCase();
+  const buyerName = shipment.order?.user?.name || "Pembeli";
+  const nextPaidState = !proof.isOngkirPaid;
+
   const handleFileUpload = (
     e: React.ChangeEvent<HTMLInputElement>,
     field: "fotoPickup" | "fotoDelivery",
@@ -28,14 +44,111 @@ export function ShipmentProofUploader({
     reader.readAsDataURL(file);
   };
 
+  const handleConfirmToggleOngkir = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onUpdateProof({ isOngkirPaid: nextPaidState });
+    setShowOngkirConfirm(false);
+  };
+
+  const confirmModal =
+    mounted && showOngkirConfirm
+      ? createPortal(
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowOngkirConfirm(false);
+            }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center z-[9999] p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-courier-surfacewhite w-full max-w-sm rounded-2xl border border-courier-hairline p-5 text-center space-y-3.5 animate-fade-in shadow-2xl"
+            >
+              <div
+                className={`w-11 h-11 rounded-full mx-auto flex items-center justify-center ${
+                  nextPaidState
+                    ? "bg-green-100 text-[#009A44]"
+                    : "bg-amber-100 text-amber-700"
+                }`}
+              >
+                {nextPaidState ? (
+                  <CheckCircle2 className="w-6 h-6" />
+                ) : (
+                  <AlertCircle className="w-6 h-6" />
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <h4 className="text-base font-bold text-courier-textprimary">
+                  {nextPaidState
+                    ? "Konfirmasi Ongkir Lunas?"
+                    : "Batalkan Status Lunas?"}
+                </h4>
+                <p className="text-xs text-courier-textsecondary leading-relaxed">
+                  {nextPaidState ? (
+                    <>
+                      Pastikan Anda sudah menerima pembayaran COD ongkir sebesar{" "}
+                      <span className="font-bold text-courier-textprimary">
+                        {shippingCostFormatted}
+                      </span>{" "}
+                      dari{" "}
+                      <span className="font-bold text-courier-textprimary">
+                        {buyerName}
+                      </span>{" "}
+                      (#{orderNo}).
+                    </>
+                  ) : (
+                    <>
+                      Status ongkir pesanan{" "}
+                      <span className="font-bold text-courier-textprimary">
+                        #{orderNo}
+                      </span>{" "}
+                      ({shippingCostFormatted}) akan dikembalikan menjadi{" "}
+                      <span className="font-bold text-amber-800">
+                        Belum Dibayar
+                      </span>
+                      .
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="flex gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowOngkirConfirm(false);
+                  }}
+                  className="flex-1 px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmToggleOngkir}
+                  className={`flex-1 px-3.5 py-2 text-white rounded-xl text-xs font-bold transition-colors shadow-2xs ${
+                    nextPaidState
+                      ? "bg-[#009A44] hover:bg-emerald-700"
+                      : "bg-red-600 hover:bg-red-700"
+                  }`}
+                >
+                  {nextPaidState ? "Ya, Sudah Lunas" : "Ya, Ubah Belum Lunas"}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div className="mt-4 pt-3.5 border-t border-dashed border-courier-hairline space-y-3">
       {/* Status Pembayaran Ongkir */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-courier-warmbg/40 p-3 rounded-xl border border-courier-hairline/60">
         <div>
           <span className="text-[9px] font-bold text-courier-textsecondary uppercase tracking-wider block">
-            Status Pembayaran Ongkir (
-            {formatRupiah(getOrderShippingCost(shipment))})
+            Status Pembayaran Ongkir ({shippingCostFormatted})
           </span>
           <div className="mt-1">
             <span
@@ -55,7 +168,7 @@ export function ShipmentProofUploader({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            onUpdateProof({ isOngkirPaid: !proof.isOngkirPaid });
+            setShowOngkirConfirm(true);
           }}
           className={`px-3 py-1.5 text-[11px] font-bold rounded-lg transition-colors border shadow-2xs shrink-0 ${
             proof.isOngkirPaid
@@ -159,6 +272,9 @@ export function ShipmentProofUploader({
           )}
         </div>
       </div>
+
+      {/* Portal Modal ke document.body agar selalu pas di tengah layar aktif */}
+      {confirmModal}
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
 import { ShipmentProofUploader } from "./ShipmentProofUploader";
 
 interface ShipmentCardProps {
+  itemNumber: number;
   shipment: Shipment;
   isSelected: boolean;
   isUpdating: boolean;
@@ -24,6 +25,7 @@ interface ShipmentCardProps {
 }
 
 export function ShipmentCard({
+  itemNumber,
   shipment,
   isSelected,
   isUpdating,
@@ -58,9 +60,14 @@ export function ShipmentCard({
           : "border-courier-hairline"
       }`}
     >
-      {/* Header Kartu (Compact) */}
+      {/* Header Kartu (Compact dengan Nomor Urut) */}
       <div className="flex justify-between items-center gap-2.5">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          {/* Nomor Urut List */}
+          <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-courier-primary text-white text-[11px] sm:text-xs font-extrabold flex items-center justify-center shrink-0">
+            {itemNumber}
+          </span>
+
           <div className="w-9 h-9 sm:w-10 sm:h-10 bg-courier-warmbg text-courier-primary rounded-lg flex items-center justify-center border border-courier-hairline shrink-0">
             <svg
               className="w-4 h-4 sm:w-5 sm:h-5"
@@ -76,10 +83,22 @@ export function ShipmentCard({
               />
             </svg>
           </div>
+
           <div className="min-w-0">
-            <h3 className="font-bold text-courier-textprimary text-sm sm:text-base truncate leading-tight">
-              #{orderNo}
-            </h3>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h3 className="font-bold text-courier-textprimary text-sm sm:text-base truncate leading-tight">
+                #{orderNo}
+              </h3>
+              <span
+                className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase ${
+                  proof.isOngkirPaid
+                    ? "bg-green-100 text-green-700"
+                    : "bg-amber-100 text-amber-800"
+                }`}
+              >
+                {proof.isOngkirPaid ? "Lunas" : "COD Ongkir"}
+              </span>
+            </div>
             <p className="text-[11px] sm:text-xs text-courier-textsecondary mt-0.5 truncate">
               {formatShipmentDate(shipment.created_at)}
               {!isExpanded && (
@@ -191,7 +210,7 @@ export function ShipmentCard({
         </div>
       )}
 
-      {/* Baris Tombol Aksi & WhatsApp (Compact & Responsif) */}
+      {/* Baris Tombol Aksi & WhatsApp */}
       <div className="mt-3 pt-3 border-t border-courier-hairline flex flex-wrap justify-between items-center gap-2">
         <div className="flex items-center gap-2">
           {waUrl && (
