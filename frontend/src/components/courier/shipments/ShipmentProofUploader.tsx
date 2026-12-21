@@ -29,17 +29,17 @@ export function ShipmentProofUploader({
   };
 
   return (
-    <div className="mt-6 pt-5 border-t border-dashed border-courier-hairline space-y-4">
+    <div className="mt-4 pt-3.5 border-t border-dashed border-courier-hairline space-y-3">
       {/* Status Pembayaran Ongkir */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-courier-warmbg/40 p-4 rounded-xl border border-courier-hairline/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-courier-warmbg/40 p-3 rounded-xl border border-courier-hairline/60">
         <div>
-          <span className="text-[10px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-0.5">
+          <span className="text-[9px] font-bold text-courier-textsecondary uppercase tracking-wider block">
             Status Pembayaran Ongkir (
             {formatRupiah(getOrderShippingCost(shipment))})
           </span>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="mt-1">
             <span
-              className={`text-xs font-extrabold px-2.5 py-1 rounded-md uppercase tracking-wider ${
+              className={`text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-md uppercase tracking-wider inline-block ${
                 proof.isOngkirPaid
                   ? "bg-green-100 text-green-700 border border-green-200"
                   : "bg-amber-100 text-amber-800 border border-amber-200"
@@ -57,7 +57,7 @@ export function ShipmentProofUploader({
             e.stopPropagation();
             onUpdateProof({ isOngkirPaid: !proof.isOngkirPaid });
           }}
-          className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors border shadow-sm shrink-0 ${
+          className={`px-3 py-1.5 text-[11px] font-bold rounded-lg transition-colors border shadow-2xs shrink-0 ${
             proof.isOngkirPaid
               ? "bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
               : "bg-[#009A44] hover:bg-emerald-700 text-white border-transparent"
@@ -68,14 +68,14 @@ export function ShipmentProofUploader({
       </div>
 
       {/* Uploaders Foto Bukti */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Bukti Foto Pengambilan */}
-        <div className="p-3.5 bg-white border border-courier-hairline rounded-xl space-y-2">
-          <span className="text-[10px] font-bold text-courier-textsecondary uppercase tracking-wider block">
+        <div className="p-2.5 bg-white border border-courier-hairline rounded-xl space-y-1.5">
+          <span className="text-[9px] font-bold text-courier-textsecondary uppercase tracking-wider block">
             Foto Bukti Pengambilan (Peternak)
           </span>
           {proof.fotoPickup ? (
-            <div className="relative rounded-lg overflow-hidden border border-courier-hairline h-32 bg-gray-100">
+            <div className="relative rounded-lg overflow-hidden border border-courier-hairline h-24 bg-gray-100">
               <img
                 src={proof.fotoPickup}
                 alt="Bukti Pengambilan"
@@ -87,7 +87,7 @@ export function ShipmentProofUploader({
                   e.stopPropagation();
                   onUpdateProof({ fotoPickup: null });
                 }}
-                className="absolute top-2 right-2 bg-black/70 text-white w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center hover:bg-red-600 transition-colors"
+                className="absolute top-1.5 right-1.5 bg-black/70 text-white w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center hover:bg-red-600 transition-colors"
               >
                 ✕
               </button>
@@ -95,9 +95,9 @@ export function ShipmentProofUploader({
           ) : (
             <label
               onClick={(e) => e.stopPropagation()}
-              className="flex flex-col items-center justify-center h-28 border-2 border-dashed border-courier-hairline rounded-lg bg-courier-warmbg/30 hover:bg-courier-warmbg cursor-pointer transition-colors text-center p-2"
+              className="flex flex-col items-center justify-center h-20 border-2 border-dashed border-courier-hairline rounded-lg bg-courier-warmbg/30 hover:bg-courier-warmbg cursor-pointer transition-colors text-center p-2"
             >
-              <Camera className="w-5 h-5 text-courier-textsecondary mb-1" />
+              <Camera className="w-4 h-4 text-courier-textsecondary mb-0.5" />
               <span className="text-[11px] font-bold text-courier-primary">
                 Unggah Foto Pickup
               </span>
@@ -115,12 +115,12 @@ export function ShipmentProofUploader({
         </div>
 
         {/* Bukti Foto Penyerahan */}
-        <div className="p-3.5 bg-white border border-courier-hairline rounded-xl space-y-2">
-          <span className="text-[10px] font-bold text-courier-textsecondary uppercase tracking-wider block">
+        <div className="p-2.5 bg-white border border-courier-hairline rounded-xl space-y-1.5">
+          <span className="text-[9px] font-bold text-courier-textsecondary uppercase tracking-wider block">
             Foto Bukti Penyerahan (Pembeli)
           </span>
           {proof.fotoDelivery ? (
-            <div className="relative rounded-lg overflow-hidden border border-courier-hairline h-32 bg-gray-100">
+            <div className="relative rounded-lg overflow-hidden border border-courier-hairline h-24 bg-gray-100">
               <img
                 src={proof.fotoDelivery}
                 alt="Bukti Penyerahan"
@@ -132,7 +132,7 @@ export function ShipmentProofUploader({
                   e.stopPropagation();
                   onUpdateProof({ fotoDelivery: null });
                 }}
-                className="absolute top-2 right-2 bg-black/70 text-white w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center hover:bg-red-600 transition-colors"
+                className="absolute top-1.5 right-1.5 bg-black/70 text-white w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center hover:bg-red-600 transition-colors"
               >
                 ✕
               </button>
@@ -140,9 +140,9 @@ export function ShipmentProofUploader({
           ) : (
             <label
               onClick={(e) => e.stopPropagation()}
-              className="flex flex-col items-center justify-center h-28 border-2 border-dashed border-courier-hairline rounded-lg bg-courier-warmbg/30 hover:bg-courier-warmbg cursor-pointer transition-colors text-center p-2"
+              className="flex flex-col items-center justify-center h-20 border-2 border-dashed border-courier-hairline rounded-lg bg-courier-warmbg/30 hover:bg-courier-warmbg cursor-pointer transition-colors text-center p-2"
             >
-              <Camera className="w-5 h-5 text-courier-textsecondary mb-1" />
+              <Camera className="w-4 h-4 text-courier-textsecondary mb-0.5" />
               <span className="text-[11px] font-bold text-courier-primary">
                 Unggah Foto Penyerahan
               </span>

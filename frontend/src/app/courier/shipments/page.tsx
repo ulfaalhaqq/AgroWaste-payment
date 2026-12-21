@@ -1,146 +1,17 @@
-"use client";
-
-import React, { useEffect, useMemo, useState } from "react";
-import { apiFetch } from "@/lib/api";
-import { Shipment } from "@/types/shipment";
-import {
-  isCompletedStatus,
-  isOngoingStatus,
-} from "@/utils/shipmentPageHelpers";
-import { useShipmentProofs } from "@/hooks/useShipmentProofs";
-import { ShipmentFilterToolbar } from "@/components/courier/shipments/ShipmentFilterToolbar";
-import { ShipmentCard } from "@/components/courier/shipments/ShipmentCard";
-import { ShipmentTrackingSidebar } from "@/components/courier/shipments/ShipmentTrackingSidebar";
-import { UpdateStatusModal } from "@/components/courier/shipments/UpdateStatusModal";
-
-export default function ShipmentsPage() {
-  const [shipments, setShipments] = useState<Shipment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState("Semua");
-  const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(
-    null,
-  );
-
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [pendingStatusUpdate, setPendingStatusUpdate] = useState<{
-    id: string;
-    status: string;
-  } | null>(null);
-
-  const { getProofByKey, updateProofData } = useShipmentProofs();
-
-  const fetchShipments = async () => {
-    try {
-      const res = await apiFetch("/logistik/shipments");
-      const json = await res.json();
-      if (res.ok && json.success) {
-        const list = (json.data as Shipment[]) || [];
-        setShipments(list);
-        if (list.length > 0) {
-          setSelectedShipment(
-            (prev) => list.find((s) => s.id === prev?.id) || list[0],
-          );
-        }
-      }
-    } catch {
-      console.error("Gagal memuat data pengiriman.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchShipments();
-  }, []);
-
-  const visibleShipments = useMemo(() => {
-    const query = search.toLowerCase();
-    return shipments.filter((s) => {
-      if (activeTab === "Sedang Berjalan" && !isOngoingStatus(s.status))
-        return false;
-      if (activeTab === "Selesai" && !isCompletedStatus(s.status)) return false;
-      if (activeTab === "Dijadwalkan" && s.status !== "dijadwalkan")
-        return false;
-
-      const num = s.order?.order_number || s.id;
-      const dest = s.order?.alamat_pengiriman || "";
-      return (
-        num.toLowerCase().includes(query) || dest.toLowerCase().includes(query)
-      );
-    });
-  }, [shipments, activeTab, search]);
-
-  useEffect(() => {
-    if (visibleShipments.length === 0) {
-      setSelectedShipment(null);
-    } else if (
-      !selectedShipment ||
-      !visibleShipments.some((s) => s.id === selectedShipment.id)
-    ) {
-      setSelectedShipment(visibleShipments[0]);
-    }
-  }, [visibleShipments, selectedShipment]);
-
-  const tabs = useMemo(
-    () => [
-      { label: "Semua", count: shipments.length },
-      {
-        label: "Dijadwalkan",
-        count: shipments.filter((s) => s.status === "dijadwalkan").length,
-      },
-      {
-        label: "Sedang Berjalan",
-        count: shipments.filter((s) => isOngoingStatus(s.status)).length,
-      },
-      {
-        label: "Selesai",
-        count: shipments.filter((s) => isCompletedStatus(s.status)).length,
-      },
-    ],
-    [shipments],
-  );
-
-  const handleUpdateStatus = async (
-    id: string,
-    newStatus: string,
-    notes = "",
-  ) => {
-    setUpdatingId(id);
-    try {
-      const res = await apiFetch(`/logistik/shipments/${id}/status`, {
-        method: "PUT",
-        body: JSON.stringify({
-          status: newStatus,
-          tracking_notes: notes || null,
-        }),
-      });
-      const json = await res.json();
-      if (res.ok && json.success) {
-        await fetchShipments();
-      }
-    } catch (e) {
-      console.error("Gagal memperbarui status pengiriman.", e);
-    } finally {
-      setUpdatingId(null);
-      setPendingStatusUpdate(null);
-    }
-  };
-
-  return (
-    <div className="space-y-8 pb-20">
+return (
+    <div className="space-y-5 pb-16">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight text-courier-textprimary mb-1">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-courier-textprimary">
           Daftar Pengiriman
         </h2>
-        <p className="text-sm text-courier-textsecondary">
+        <p className="text-xs sm:text-sm text-courier-textsecondary mt-0.5">
           Kelola rute, navigasi GPS, dan laporkan status pengiriman Anda.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Left Column: Filter & Shipment Cards */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
           <ShipmentFilterToolbar
             search={search}
             onSearchChange={setSearch}
@@ -149,14 +20,14 @@ export default function ShipmentsPage() {
             onTabChange={setActiveTab}
           />
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {loading && (
-              <div className="p-12 text-center text-courier-textsecondary text-sm animate-pulse">
+              <div className="p-8 text-center text-courier-textsecondary text-xs animate-pulse">
                 Memuat daftar pengiriman...
               </div>
             )}
             {!loading && visibleShipments.length === 0 && (
-              <div className="p-12 text-center text-courier-textsecondary text-sm">
+              <div className="p-8 text-center text-courier-textsecondary text-xs">
                 Tidak ada jadwal pengiriman ditemukan.
               </div>
             )}
@@ -198,4 +69,3 @@ export default function ShipmentsPage() {
       />
     </div>
   );
-}
