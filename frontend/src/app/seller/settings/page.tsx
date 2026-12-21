@@ -177,16 +177,16 @@ export default function SettingsPage() {
   }, [leafletLoaded, loading, activeTab]);
 
   useEffect(() => {
-  const params = new URLSearchParams(window.location.search);
-  const tabParam = params.get("tab");
-  if (
-    tabParam === "lokasi" ||
-    tabParam === "keamanan" ||
-    tabParam === "profil"
-  ) {
-    setActiveTab(tabParam);
-  }
-}, []);
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab");
+    if (
+      tabParam === "lokasi" ||
+      tabParam === "keamanan" ||
+      tabParam === "profil"
+    ) {
+      setActiveTab(tabParam);
+    }
+  }, []);
 
   const handleLatChange = (val: string) => {
     setLat(val);
@@ -360,7 +360,7 @@ export default function SettingsPage() {
     return (
       <div className="space-y-6 animate-pulse pb-10">
         <div className="h-8 w-56 bg-[#EAE6E1] rounded"></div>
-        <div className="h-11 w-full max-w-lg bg-[#EAE6E1] rounded-full"></div>
+        <div className="h-10 w-full border-b border-seller-hairline"></div>
         <div className="h-72 bg-[#EAE6E1] rounded-2xl"></div>
       </div>
     );
@@ -377,7 +377,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <div className="space-y-5 animate-fade-in pb-10">
+      <div className="space-y-6 animate-fade-in pb-10">
         {/* Header Halaman */}
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-seller-textprimary">
@@ -395,9 +395,12 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {/* Tab Navigasi Horizontal (Model Pill Bar) */}
-        <div className="overflow-x-auto pb-0.5">
-          <div className="inline-flex items-center gap-1 p-1 bg-seller-surfacewhite border border-seller-hairline rounded-full min-w-max">
+        {/* Tab Navigasi Horizontal (Underline Bar) */}
+        <div className="border-b border-seller-hairline overflow-x-auto">
+          <nav
+            aria-label="Menu Pengaturan Akun"
+            className="flex items-center gap-6 sm:gap-8 min-w-max"
+          >
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
               return (
@@ -405,17 +408,17 @@ export default function SettingsPage() {
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                  className={`relative pb-3.5 px-1 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap border-b-2 -mb-px cursor-pointer ${
                     isActive
-                      ? "bg-[#33463B] text-white shadow-xs"
-                      : "text-seller-textsecondary hover:text-seller-textprimary hover:bg-seller-warmbg/70"
+                      ? "border-[#33463B] text-[#33463B]"
+                      : "border-transparent text-seller-textsecondary hover:text-seller-textprimary"
                   }`}
                 >
                   {tab.label}
                 </button>
               );
             })}
-          </div>
+          </nav>
         </div>
 
         {/* Form Konten Utama */}
@@ -680,8 +683,8 @@ export default function SettingsPage() {
                         Koordinat Titik Lokasi GIS Peternakan
                       </h4>
                       <p className="text-xs text-seller-textsecondary leading-relaxed">
-                        Geser pin pada peta di samping atau klik lokasi mana
-                        pun untuk mengubah koordinat secara instan.
+                        Geser pin pada peta di samping atau klik lokasi mana pun
+                        untuk mengubah koordinat secara instan.
                       </p>
                     </div>
 
@@ -939,9 +942,7 @@ export default function SettingsPage() {
                   }}
                   className="px-4 py-2 bg-seller-warmbg hover:bg-seller-hairline text-seller-textprimary font-bold text-xs rounded-xl transition-all border border-seller-hairline shrink-0 cursor-pointer"
                 >
-                  {is2FAEnabled
-                    ? "Nonaktifkan 2FA"
-                    : "Aktifkan 2FA (Scan QR)"}
+                  {is2FAEnabled ? "Nonaktifkan 2FA" : "Aktifkan 2FA (Scan QR)"}
                 </button>
               </div>
             </div>
