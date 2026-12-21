@@ -1,0 +1,205 @@
+import React from "react";
+import { ProofItem, Shipment } from "@/types/shipment";
+import {
+  buildBuyerWhatsAppUrl,
+  formatRupiah,
+  formatShipmentDate,
+  getStatusBadge,
+  isCompletedStatus,
+  isOngoingStatus,
+} from "@/utils/shipmentPageHelpers";
+import { ShipmentProofUploader } from "./ShipmentProofUploader";
+
+interface ShipmentCardProps {
+  shipment: Shipment;
+  isSelected: boolean;
+  isUpdating: boolean;
+  proof: ProofItem;
+  onSelect: () => void;
+  onUpdateProof: (updates: Partial<ProofItem>) => void;
+  onOpenStatusConfirm: (id: string, nextStatus: string) => void;
+}
+
+export function ShipmentCard({
+  shipment,
+  isSelected,
+  isUpdating,
+  proof,
+  onSelect,
+  onUpdateProof,
+  onOpenStatusConfirm,
+}: ShipmentCardProps) {
+  const { label, cls } = getStatusBadge(shipment.status);
+  const orderNo =
+    shipment.order?.order_number || shipment.id.slice(0, 8).toUpperCase();
+  const peternak = shipment.order?.peternak?.peternak_profile;
+  const productTitle =
+    shipment.order?.order_items?.[0]?.product?.name ||
+    "Limbah Organik AgroWaste";
+  const waUrl = buildBuyerWhatsAppUrl(shipment);
+
+  return (
+    <div
+      onClick={onSelect}
+      className={`bg-courier-surfacewhite border rounded-2xl p-6 shadow-sm hover:shadow-md transition-all cursor-pointer ${
+        isSelected
+          ? "border-courier-primary ring-1 ring-courier-primary"
+          : "border-courier-hairline"
+      }`}
+    >
+      {/* Header Kartu */}
+      <div className="flex justify-between items-start mb-6">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 bg-courier-warmbg text-courier-primary rounded-xl flex items-center justify-center border border-courier-hairline shrink-0">
+            <svg
+              className="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
+              />
+            </svg>
+          </div>
+          <div>
+            <h3 className="font-bold text-courier-textprimary text-lg">
+              #{orderNo}
+            </h3>
+            <p className="text-xs text-courier-textsecondary mt-0.5">
+              {formatShipmentDate(shipment.created_at)}
+            </p>
+          </div>
+        </div>
+        <span
+          className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase flex items-center gap-1.5 ${cls}`}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-current" />
+          {label}
+        </span>
+      </div>
+
+      {/* Rute Pickup & Delivery + Ringkasan Item */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div className="relative pl-6">
+          <div className="absolute left-1.5 top-2 bottom-2 w-0.5 border-l-2 border-dotted border-courier-hairline" />
+
+          <div className="relative mb-6">
+            <div className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-courier-primary border-2 border-white shadow-sm" />
+            <span className="text-[9px] font-bold text-courier-textsecondary tracking-wider uppercase block mb-1">
+              PICKUP (PETERNAK)
+            </span>
+            <h4 className="text-sm font-bold text-courier-textprimary">
+              {peternak?.nama_peternakan ||
+                shipment.order?.peternak?.name ||
+                "Peternak"}
+            </h4>
+            <p className="text-xs text-courier-textsecondary">
+              {peternak?.kecamatan || ""}, {peternak?.kabupaten || ""},{" "}
+              {peternak?.provinsi || ""}
+            </p>
+          </div>
+
+          <div className="relative">
+            <div className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-courier-primary border-2 border-white shadow-sm" />
+            <span className="text-[9px] font-bold text-courier-textsecondary tracking-wider uppercase block mb-1">
+              DELIVERY (PEMBELI)
+            </span>
+            <h4 className="text-sm font-bold text-courier-textprimary">
+              {shipment.order?.user?.name || "Pembeli"}
+            </h4>
+            <p
+              className="text-xs text-courier-textsecondary truncate"
+              title={shipment.order?.alamat_pengiriman || ""}
+            >
+              {shipment.order?.alamat_pengiriman || "Alamat tidak lengkap"}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-courier-warmbg/50 p-4 rounded-xl border border-courier-hairline/50">
+          <span className="text-[10px] font-bold text-courier-textsecondary tracking-wider uppercase block mb-2">
+            Item Pesanan
+          </span>
+          <h5 className="text-sm font-bold text-courier-primary mb-1">
+            {productTitle}
+          </h5>
+          <p className="text-xs text-courier-textsecondary">
+            Total Nilai: {formatRupiah(shipment.order?.total_price || 0)}
+          </p>
+          {shipment.tracking_notes && (
+            <div className="mt-2 pt-2 border-t border-courier-hairline/50 text-[11px] text-courier-textsecondary">
+              <span className="font-bold text-courier-textprimary block">
+                Catatan Terakhir:
+              </span>
+              &quot;{shipment.tracking_notes}&quot;
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bukti Foto & Status Ongkir */}
+      <ShipmentProofUploader
+        shipment={shipment}
+        proof={proof}
+        onUpdateProof={onUpdateProof}
+      />
+
+      {/* Tombol Aksi & WhatsApp */}
+      <div className="mt-6 pt-5 border-t border-courier-hairline flex flex-wrap justify-between items-center gap-3">
+        {waUrl && (
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-2 px-4 py-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
+          >
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+              <path d="M12 0C5.373 0 0 5.373 0 12c0 2.124.554 4.118 1.528 5.849L.057 23.885l6.224-1.632A11.955 11.955 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 01-5.007-1.372l-.359-.213-3.694.969.986-3.601-.234-.371A9.818 9.818 0 1112 21.818z" />
+            </svg>
+            Hubungi Pembeli
+          </a>
+        )}
+
+        <div className="flex items-center gap-3 ml-auto">
+          {shipment.status === "dijadwalkan" && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenStatusConfirm(shipment.id, "sedang_berjalan");
+              }}
+              disabled={isUpdating}
+              className="px-6 py-2.5 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-sm font-bold transition-colors shadow-md shadow-courier-primary/20"
+            >
+              Mulai Pengiriman
+            </button>
+          )}
+          {isOngoingStatus(shipment.status) && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenStatusConfirm(shipment.id, "selesai");
+              }}
+              disabled={isUpdating}
+              className="px-6 py-2.5 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-sm font-bold transition-colors shadow-md shadow-courier-primary/20"
+            >
+              Konfirmasi Sampai Tujuan
+            </button>
+          )}
+          {isCompletedStatus(shipment.status) && (
+            <span className="text-xs text-seller-semgreen font-bold flex items-center gap-1">
+              ✓ Pengiriman Selesai
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
