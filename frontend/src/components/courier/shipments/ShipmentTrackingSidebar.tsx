@@ -12,7 +12,7 @@ interface ShipmentTrackingSidebarProps {
   selectedShipment: Shipment | null;
 }
 
-const GIS_MAP_ID = "gis-map";
+const GIS_MAP_ID = "gis-map-desktop";
 
 export function ShipmentTrackingSidebar({
   selectedShipment,
@@ -28,7 +28,7 @@ export function ShipmentTrackingSidebar({
         : "10%";
 
   return (
-    <div className="lg:col-span-5 xl:col-span-4">
+    <div className="hidden lg:block lg:col-span-5 xl:col-span-4">
       <div className="bg-courier-surfacewhite border border-courier-hairline rounded-xl overflow-hidden shadow-2xs sticky top-20">
         <div className="px-4 py-3 flex justify-between items-center border-b border-courier-hairline bg-white">
           <h3 className="font-bold text-courier-textprimary text-xs sm:text-sm">

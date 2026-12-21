@@ -12,6 +12,7 @@ import {
   isOngoingStatus,
 } from "@/utils/shipmentPageHelpers";
 import { ShipmentProofUploader } from "./ShipmentProofUploader";
+import { ShipmentInlineMap } from "./ShipmentInlineMap";
 
 interface ShipmentCardProps {
   itemNumber: number;
@@ -63,12 +64,10 @@ export function ShipmentCard({
       {/* Baris Utama: Nomor, Info Order, Status & Tombol Expand */}
       <div className="flex justify-between items-start sm:items-center gap-2">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          {/* Nomor Urut */}
           <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-courier-primary text-white text-[10px] sm:text-[11px] font-extrabold flex items-center justify-center shrink-0">
             {itemNumber}
           </span>
 
-          {/* Ikon Rute (Tampil di tablet/desktop saja agar mobile tidak penuh) */}
           <div className="hidden sm:flex w-8 h-8 bg-courier-warmbg text-courier-primary rounded-lg items-center justify-center border border-courier-hairline shrink-0">
             <svg
               className="w-4 h-4"
@@ -205,6 +204,11 @@ export function ShipmentCard({
             </div>
           </div>
 
+          {/* Peta GIS Inline Khusus Tampilan Mobile/Tablet (< lg) */}
+          <div className="lg:hidden mt-3">
+            <ShipmentInlineMap shipment={shipment} />
+          </div>
+
           <ShipmentProofUploader
             shipment={shipment}
             proof={proof}
@@ -242,7 +246,14 @@ export function ShipmentCard({
             onClick={handleToggleExpand}
             className="text-[10px] sm:text-[11px] font-bold text-courier-primary hover:underline px-1 py-0.5"
           >
-            {isExpanded ? "Tutup Detail" : "Detail & Bukti"}
+            {isExpanded ? (
+              "Tutup Detail"
+            ) : (
+              <>
+                <span className="lg:hidden">Detail, Peta &amp; Bukti</span>
+                <span className="hidden lg:inline">Detail &amp; Bukti</span>
+              </>
+            )}
           </button>
         </div>
 
