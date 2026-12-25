@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ArrowDownToLine, Upload } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import {
   AdminBank,
@@ -19,11 +20,14 @@ import { WithdrawalHistorySection } from "@/components/courier/wallet/Withdrawal
 import { WithdrawModal } from "@/components/courier/wallet/WithdrawModal";
 import { CodDepositModal } from "@/components/courier/wallet/CodDepositModal";
 
+type WalletTab = "withdraw" | "cod";
+
 export default function CourierWalletPage() {
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [shipments, setShipments] = useState<CodShipment[]>([]);
   const [adminBank, setAdminBank] = useState<AdminBank | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<WalletTab>("withdraw");
 
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
@@ -97,16 +101,18 @@ export default function CourierWalletPage() {
   return (
     <>
       <div className="space-y-6 pb-20">
+        {/* Header */}
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-courier-textprimary mb-1">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-courier-textprimary mb-1">
             Wallet Kurir
           </h2>
-          <p className="text-sm text-courier-textsecondary">
-            Kelola saldo ongkir, setoran uang COD, dan penarikan ke rekening
-            bank Anda.
+          <p className="text-xs sm:text-sm text-courier-textsecondary">
+            Kelola penarikan saldo ongkir dan kewajiban setoran uang COD Anda
+            secara terpisah.
           </p>
         </div>
 
+        {/* Ringkasan Atas */}
         <WalletSummaryGrid
           loading={loading}
           balance={wallet?.balance ?? 0}
@@ -115,26 +121,68 @@ export default function CourierWalletPage() {
           estimatedFee={estimatedFee}
           waitingList={waitingList}
           verifyingList={verifyingList}
-          onOpenWithdraw={() => setIsWithdrawOpen(true)}
+          onOpenWithdraw={() => {
+            setActiveTab("withdraw");
+            setIsWithdrawOpen(true);
+          }}
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <CodDepositSection
-            loading={loading}
-            codShipments={codShipments}
-            waitingCount={waitingList.length}
-            warnedCount={warnedCount}
-            adminBank={adminBank}
-            depositNotice={depositNotice}
-            onDismissNotice={() => setDepositNotice(null)}
-            onOpenDeposit={setDepositTarget}
-          />
+        {/* Navigasi Tab Pemisah Penarikan vs Setoran (Model Line) */}
+        <div className="flex items-center gap-6 border-b border-courier-hairline overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setActiveTab("withdraw")}
+            className={`pb-3 text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap border-b-2 transition-all ${
+              activeTab === "withdraw"
+                ? "border-courier-primary text-courier-primary"
+                : "border-transparent text-courier-textsecondary hover:text-courier-textprimary"
+            }`}
+          >
+            <ArrowDownToLine className="w-4 h-4 shrink-0" />
+            <span>Penarikan Saldo</span>
+          </button>
 
-          <WithdrawalHistorySection
-            loading={loading}
-            withdrawals={wallet?.withdrawals ?? []}
-          />
+          <button
+            type="button"
+            onClick={() => setActiveTab("cod")}
+            className={`pb-3 text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap border-b-2 transition-all ${
+              activeTab === "cod"
+                ? "border-courier-primary text-courier-primary"
+                : "border-transparent text-courier-textsecondary hover:text-courier-textprimary"
+            }`}
+          >
+            <Upload className="w-4 h-4 shrink-0" />
+            <span>Setoran COD</span>
+            {waitingList.length > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">
+                {waitingList.length}
+              </span>
+            )}
+          </button>
         </div>
+
+        {/* Konten Sesuai Tab Aktif */}
+        {activeTab === "withdraw" ? (
+          <div className="max-w-4xl">
+            <WithdrawalHistorySection
+              loading={loading}
+              withdrawals={wallet?.withdrawals ?? []}
+            />
+          </div>
+        ) : (
+          <div className="max-w-4xl">
+            <CodDepositSection
+              loading={loading}
+              codShipments={codShipments}
+              waitingCount={waitingList.length}
+              warnedCount={warnedCount}
+              adminBank={adminBank}
+              depositNotice={depositNotice}
+              onDismissNotice={() => setDepositNotice(null)}
+              onOpenDeposit={setDepositTarget}
+            />
+          </div>
+        )}
       </div>
 
       <WithdrawModal
