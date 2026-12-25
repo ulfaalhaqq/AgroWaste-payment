@@ -10,6 +10,7 @@ import {
   getShipmentDashboardMetrics,
 } from "@/utils/courierHelpers";
 import { CourierKpiGrid } from "@/components/courier/dashboard/CourierKpiGrid";
+import { CourierPerformanceSection } from "@/components/courier/dashboard/CourierPerformanceSection";
 import { ActiveShipmentList } from "@/components/courier/dashboard/ActiveShipmentList";
 import { CourierOverviewMapCard } from "@/components/courier/dashboard/CourierOverviewMapCard";
 
@@ -77,6 +78,13 @@ export default function CourierDashboard() {
         successCount={metrics.successCount}
         activeRoutesCount={metrics.activeRoutesCount}
         scheduledCount={metrics.scheduledCount}
+      />
+
+      {/* Statistik Performa Pengiriman */}
+      <CourierPerformanceSection
+        loading={loading}
+        shipments={shipments}
+        successCount={metrics.successCount}
       />
 
       {/* Main Content Area */}
