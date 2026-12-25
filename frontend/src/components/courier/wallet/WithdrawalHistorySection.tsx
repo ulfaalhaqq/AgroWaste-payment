@@ -1,7 +1,15 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { ArrowUpDown, Eye, Filter, Search, X } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Filter,
+  Search,
+  X,
+} from "lucide-react";
 import { getProductImageUrl } from "@/lib/api";
 import { Withdrawal } from "@/types/wallet";
 import {
@@ -21,6 +29,8 @@ interface WithdrawalHistorySectionProps {
 type StatusFilter = "all" | Withdrawal["status"];
 type SortOrder = "newest" | "oldest";
 
+const ITEMS_PER_PAGE = 5;
+
 export function WithdrawalHistorySection({
   loading,
   withdrawals,
@@ -28,6 +38,7 @@ export function WithdrawalHistorySection({
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState<Withdrawal | null>(null);
 
   const rules = [
@@ -75,6 +86,21 @@ export function WithdrawalHistorySection({
         return sortOrder === "newest" ? diff : -diff;
       });
   }, [withdrawals, searchQuery, statusFilter, sortOrder]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter, sortOrder]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredWithdrawals.length / ITEMS_PER_PAGE),
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
+  const paginatedWithdrawals = filteredWithdrawals.slice(
+    startIndex,
+    startIndex + ITEMS_PER_PAGE,
+  );
 
   const getProofUrl = (w: Withdrawal) => {
     const path = w.proof_path ?? w.transfer_proof_path;
@@ -169,7 +195,7 @@ export function WithdrawalHistorySection({
                 </tr>
               )}
 
-              {!loading && filteredWithdrawals.length === 0 && (
+              {!loading && paginatedWithdrawals.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-10 text-center">
                     <p className="text-sm font-bold text-courier-textprimary">
@@ -185,7 +211,7 @@ export function WithdrawalHistorySection({
               )}
 
               {!loading &&
-                filteredWithdrawals.map((w, idx) => {
+                paginatedWithdrawals.map((w, idx) => {
                   const { label, cls } = withdrawalStatusInfo(w.status);
                   const proofUrl = getProofUrl(w);
 
@@ -195,7 +221,7 @@ export function WithdrawalHistorySection({
                       className="hover:bg-courier-warmbg/20 transition-colors"
                     >
                       <td className="py-4 px-4 text-center font-bold text-courier-textprimary">
-                        {idx + 1}
+                        {startIndex + idx + 1}
                       </td>
                       <td className="py-4 px-4 text-courier-textsecondary whitespace-nowrap">
                         {formatDate(w.created_at)}
@@ -266,6 +292,68 @@ export function WithdrawalHistorySection({
             </tbody>
           </table>
         </div>
+
+        {/* Footer Paginasi (Tampil jika data > 5) */}
+        {!loading && filteredWithdrawals.length > ITEMS_PER_PAGE && (
+          <div className="px-4 sm:px-5 py-3 border-t border-courier-hairline bg-courier-warmbg/20 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <span className="text-courier-textsecondary">
+              Menampilkan{" "}
+              <strong className="text-courier-textprimary">
+                {startIndex + 1}–
+                {Math.min(
+                  startIndex + ITEMS_PER_PAGE,
+                  filteredWithdrawals.length,
+                )}
+              </strong>{" "}
+              dari{" "}
+              <strong className="text-courier-textprimary">
+                {filteredWithdrawals.length}
+              </strong>{" "}
+              transaksi
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={safePage === 1}
+                className="p-1.5 rounded-lg border border-courier-hairline bg-white text-courier-textprimary hover:bg-courier-warmbg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                aria-label="Halaman sebelumnya"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => setCurrentPage(page)}
+                    className={`min-w-[28px] h-7 px-2 rounded-lg text-xs font-bold transition-colors ${
+                      page === safePage
+                        ? "bg-courier-primary text-white"
+                        : "border border-courier-hairline bg-white text-courier-textsecondary hover:bg-courier-warmbg hover:text-courier-textprimary"
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                disabled={safePage === totalPages}
+                className="p-1.5 rounded-lg border border-courier-hairline bg-white text-courier-textprimary hover:bg-courier-warmbg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                aria-label="Halaman berikutnya"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Kolom Kanan: Aturan Penarikan + Alur Penarikan */}
