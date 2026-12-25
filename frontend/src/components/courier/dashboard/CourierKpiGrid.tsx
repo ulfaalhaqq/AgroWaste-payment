@@ -18,10 +18,10 @@ export function CourierKpiGrid({
   return (
     <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
       {/* Total Pengiriman */}
-      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl p-4 sm:p-5 flex flex-col justify-between min-h-[112px] sm:min-h-[132px] hover:border-courier-primary/50 transition-colors shadow-2xs">
-        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-courier-warmbg text-courier-textsecondary flex items-center justify-center shrink-0">
+      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl p-4 sm:p-6 min-h-[92px] sm:min-h-[104px] flex items-center gap-3.5 sm:gap-4 hover:border-courier-primary/50 transition-colors shadow-2xs min-w-0">
+        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-courier-warmbg text-courier-textsecondary flex items-center justify-center shrink-0">
           <svg
-            className="w-4 h-4 sm:w-5 sm:h-5"
+            className="w-5 h-5 sm:w-6 sm:h-6"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -34,21 +34,21 @@ export function CourierKpiGrid({
             />
           </svg>
         </div>
-        <div className="mt-3 sm:mt-4">
-          <span className="text-[11px] sm:text-xs text-courier-textsecondary block mb-0.5 sm:mb-1 leading-tight">
+        <div className="min-w-0">
+          <span className="text-[11px] sm:text-xs font-medium text-courier-textsecondary block leading-tight truncate">
             Total Pengiriman Saya
           </span>
-          <div className="text-xl sm:text-2xl xl:text-3xl font-bold font-tabular text-courier-textprimary leading-tight">
+          <div className="text-xl sm:text-2xl font-bold font-tabular text-courier-textprimary leading-tight mt-1 truncate">
             {loading ? "..." : totalCount}
           </div>
         </div>
       </div>
 
       {/* Pengiriman Berhasil */}
-      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl p-4 sm:p-5 flex flex-col justify-between min-h-[112px] sm:min-h-[132px] hover:border-courier-primary/50 transition-colors shadow-2xs">
-        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-courier-primary/10 text-courier-primary flex items-center justify-center shrink-0">
+      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl p-4 sm:p-6 min-h-[92px] sm:min-h-[104px] flex items-center gap-3.5 sm:gap-4 hover:border-courier-primary/50 transition-colors shadow-2xs min-w-0">
+        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-courier-primary/10 text-courier-primary flex items-center justify-center shrink-0">
           <svg
-            className="w-4 h-4 sm:w-5 sm:h-5"
+            className="w-5 h-5 sm:w-6 sm:h-6"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -61,21 +61,21 @@ export function CourierKpiGrid({
             />
           </svg>
         </div>
-        <div className="mt-3 sm:mt-4">
-          <span className="text-[11px] sm:text-xs text-courier-textsecondary block mb-0.5 sm:mb-1 leading-tight">
+        <div className="min-w-0">
+          <span className="text-[11px] sm:text-xs font-medium text-courier-textsecondary block leading-tight truncate">
             Pengiriman Berhasil
           </span>
-          <div className="text-xl sm:text-2xl xl:text-3xl font-bold font-tabular text-courier-textprimary leading-tight">
+          <div className="text-xl sm:text-2xl font-bold font-tabular text-courier-textprimary leading-tight mt-1 truncate">
             {loading ? "..." : `${successCount} Selesai`}
           </div>
         </div>
       </div>
 
       {/* Rute Aktif & Terjadwal */}
-      <div className="col-span-2 lg:col-span-1 bg-courier-surfacewhite border border-courier-hairline rounded-2xl p-4 sm:p-5 flex flex-col justify-between min-h-[104px] sm:min-h-[132px] hover:border-courier-primary/50 transition-colors shadow-2xs">
-        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-courier-warmbg text-courier-textsecondary flex items-center justify-center shrink-0">
+      <div className="col-span-2 lg:col-span-1 bg-courier-surfacewhite border border-courier-hairline rounded-2xl p-4 sm:p-6 min-h-[92px] sm:min-h-[104px] flex items-center gap-3.5 sm:gap-4 hover:border-courier-primary/50 transition-colors shadow-2xs min-w-0">
+        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-courier-warmbg text-courier-textsecondary flex items-center justify-center shrink-0">
           <svg
-            className="w-4 h-4 sm:w-5 sm:h-5"
+            className="w-5 h-5 sm:w-6 sm:h-6"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -88,11 +88,11 @@ export function CourierKpiGrid({
             />
           </svg>
         </div>
-        <div className="mt-3 sm:mt-4">
-          <span className="text-[11px] sm:text-xs text-courier-textsecondary block mb-0.5 sm:mb-1 leading-tight">
+        <div className="min-w-0">
+          <span className="text-[11px] sm:text-xs font-medium text-courier-textsecondary block leading-tight truncate">
             Rute Aktif &amp; Terjadwal
           </span>
-          <div className="text-lg sm:text-xl xl:text-2xl font-bold font-tabular text-courier-textprimary leading-tight">
+          <div className="text-lg sm:text-xl font-bold font-tabular text-courier-textprimary leading-tight mt-1 truncate">
             {loading
               ? "..."
               : `${activeRoutesCount} Aktif / ${scheduledCount} Antrean`}
