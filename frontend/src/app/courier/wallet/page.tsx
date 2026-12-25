@@ -163,25 +163,21 @@ export default function CourierWalletPage() {
 
         {/* Konten Sesuai Tab Aktif */}
         {activeTab === "withdraw" ? (
-          <div className="max-w-4xl">
-            <WithdrawalHistorySection
-              loading={loading}
-              withdrawals={wallet?.withdrawals ?? []}
-            />
-          </div>
+          <WithdrawalHistorySection
+            loading={loading}
+            withdrawals={wallet?.withdrawals ?? []}
+          />
         ) : (
-          <div className="max-w-4xl">
-            <CodDepositSection
-              loading={loading}
-              codShipments={codShipments}
-              waitingCount={waitingList.length}
-              warnedCount={warnedCount}
-              adminBank={adminBank}
-              depositNotice={depositNotice}
-              onDismissNotice={() => setDepositNotice(null)}
-              onOpenDeposit={setDepositTarget}
-            />
-          </div>
+          <CodDepositSection
+            loading={loading}
+            codShipments={codShipments}
+            waitingCount={waitingList.length}
+            warnedCount={warnedCount}
+            adminBank={adminBank}
+            depositNotice={depositNotice}
+            onDismissNotice={() => setDepositNotice(null)}
+            onOpenDeposit={setDepositTarget}
+          />
         )}
       </div>
 

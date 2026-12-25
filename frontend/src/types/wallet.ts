@@ -8,6 +8,8 @@ export interface Withdrawal {
   bank_account_name: string;
   status: "pending" | "diproses" | "selesai" | "ditolak";
   admin_note: string | null;
+  proof_path?: string | null;
+  transfer_proof_path?: string | null;
   created_at: string;
 }
 
