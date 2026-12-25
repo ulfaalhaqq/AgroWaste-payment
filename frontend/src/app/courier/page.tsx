@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { Shipment } from "@/types/shipment";
@@ -41,7 +40,7 @@ export default function CourierDashboard() {
   );
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-fade-in pb-24 relative">
+    <div className="space-y-6 sm:space-y-8 animate-fade-in pb-24">
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
@@ -101,32 +100,6 @@ export default function CourierDashboard() {
           scheduledCount={metrics.scheduledCount}
         />
       </div>
-
-      {/* Floating Action Button */}
-      <Link
-        href="/courier/shipments"
-        title="Buka Menu Shipments"
-        className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 w-12 h-12 sm:w-14 sm:h-14 bg-courier-primary text-white rounded-2xl shadow-xl shadow-courier-primary/30 flex items-center justify-center hover:-translate-y-1 transition-transform z-30"
-      >
-        <svg
-          className="w-5 h-5 sm:w-6 sm:h-6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-          />
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-          />
-        </svg>
-      </Link>
     </div>
   );
 }
