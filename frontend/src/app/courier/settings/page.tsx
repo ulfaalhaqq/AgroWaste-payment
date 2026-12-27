@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { ShieldCheck, UserCog } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { getToken, saveAuth } from "@/lib/auth";
@@ -13,6 +14,18 @@ import {
   DeleteAvatarModal,
   SuccessModal,
 } from "@/components/courier/settings/SettingsModals";
+
+const CourierLiveLocationCard = dynamic(
+  () => import("@/components/courier/settings/CourierLiveLocationCard"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl p-5 h-64 flex items-center justify-center text-xs text-courier-textsecondary animate-pulse">
+        Memuat live location...
+      </div>
+    ),
+  },
+);
 
 interface ProfileResponse {
   success: boolean;
@@ -253,7 +266,7 @@ export default function CourierSettings() {
           </p>
         </div>
 
-        {/* Line Slide Menu (Konsisten dengan halaman Wallet) */}
+        {/* Line Slide Menu */}
         <div className="border-b border-courier-hairline flex items-center gap-6 overflow-x-auto">
           <button
             type="button"
@@ -296,20 +309,31 @@ export default function CourierSettings() {
 
         {/* Layout 2 Kolom Simetris & Sticky */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
-          <ProfileAvatarCard
-            fullName={fullName}
-            companyName={companyName}
-            vehicleType={vehicleType}
-            vehiclePlate={vehiclePlate}
-            kabupaten={kabupaten}
-            kecamatan={kecamatan}
-            is2FAEnabled={is2FAEnabled}
-            avatarUrl={avatarUrl}
-            avatarUploading={avatarUploading}
-            avatarDeleting={avatarDeleting}
-            onUpload={handleAvatarUpload}
-            onDelete={() => avatarUrl && setIsDeleteConfirmOpen(true)}
-          />
+          <div className="lg:col-span-4 lg:sticky lg:top-6 space-y-5">
+            <ProfileAvatarCard
+              fullName={fullName}
+              companyName={companyName}
+              vehicleType={vehicleType}
+              vehiclePlate={vehiclePlate}
+              kabupaten={kabupaten}
+              kecamatan={kecamatan}
+              is2FAEnabled={is2FAEnabled}
+              avatarUrl={avatarUrl}
+              avatarUploading={avatarUploading}
+              avatarDeleting={avatarDeleting}
+              onUpload={handleAvatarUpload}
+              onDelete={() => avatarUrl && setIsDeleteConfirmOpen(true)}
+            />
+
+            <CourierLiveLocationCard
+              lat={lat}
+              lng={lng}
+              kecamatan={kecamatan}
+              kabupaten={kabupaten}
+              isDetectingGps={isDetectingGps}
+              onDetectGps={handleDetectGPS}
+            />
+          </div>
 
           <div className="lg:col-span-8">
             {activeTab === "profil" ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { Check, Pencil, X } from "lucide-react";
 import { calculateDeliveryCost } from "@/lib/location";
 import {
@@ -8,6 +9,18 @@ import {
   VehicleType,
 } from "./CustomVehicleDropdown";
 import { MotorIcon, TruckIcon } from "./VehicleIcons";
+
+const CourierLocationMapPicker = dynamic(
+  () => import("./CourierLocationMapPicker"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-64 sm:h-72 rounded-xl bg-courier-warmbg/60 border border-courier-hairline flex items-center justify-center text-xs text-courier-textsecondary animate-pulse">
+        Memuat peta GIS...
+      </div>
+    ),
+  },
+);
 
 interface CourierProfileFormProps {
   fullName: string;
@@ -86,6 +99,9 @@ export function CourierProfileForm({
   const inputCls =
     "w-full px-4 py-2.5 bg-courier-surfacewhite border border-courier-hairline rounded-xl text-sm focus:outline-none focus:border-courier-primary focus:ring-1 focus:ring-courier-primary text-courier-textprimary";
 
+  const editBtnCls =
+    "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-courier-primary hover:opacity-90 text-white text-xs font-bold shadow-sm transition-all cursor-pointer";
+
   const handleSectionSubmit = async (e: React.FormEvent) => {
     await onSubmit(e);
     setEditingSection(null);
@@ -121,7 +137,7 @@ export function CourierProfileForm({
             <button
               type="button"
               onClick={() => setEditingSection("personal")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:border-courier-primary/40 hover:text-courier-primary text-xs font-bold text-courier-textprimary transition-colors cursor-pointer"
+              className={editBtnCls}
             >
               <Pencil className="w-3.5 h-3.5" />
               <span>Edit</span>
@@ -182,7 +198,7 @@ export function CourierProfileForm({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:opacity-90 text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-60 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{submitting ? "Menyimpan..." : "Simpan"}</span>
@@ -248,7 +264,7 @@ export function CourierProfileForm({
             <button
               type="button"
               onClick={() => setEditingSection("vehicle")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:border-courier-primary/40 hover:text-courier-primary text-xs font-bold text-courier-textprimary transition-colors cursor-pointer"
+              className={editBtnCls}
             >
               <Pencil className="w-3.5 h-3.5" />
               <span>Edit</span>
@@ -308,7 +324,7 @@ export function CourierProfileForm({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:opacity-90 text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-60 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{submitting ? "Menyimpan..." : "Simpan"}</span>
@@ -442,7 +458,7 @@ export function CourierProfileForm({
             <button
               type="button"
               onClick={() => setEditingSection("location")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:border-courier-primary/40 hover:text-courier-primary text-xs font-bold text-courier-textprimary transition-colors cursor-pointer"
+              className={editBtnCls}
             >
               <Pencil className="w-3.5 h-3.5" />
               <span>Edit</span>
@@ -481,6 +497,16 @@ export function CourierProfileForm({
                   {isDetectingGps ? "Mendeteksi..." : "Deteksi GPS Presisi"}
                 </button>
               </div>
+
+              {/* Peta GIS Interaktif */}
+              <CourierLocationMapPicker
+                lat={lat}
+                lng={lng}
+                onChange={(newLat, newLng) => {
+                  setLat(newLat);
+                  setLng(newLng);
+                }}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
@@ -559,7 +585,7 @@ export function CourierProfileForm({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:opacity-90 text-white rounded-xl text-xs font-bold transition-all shadow-sm disabled:opacity-60 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{submitting ? "Menyimpan..." : "Simpan"}</span>

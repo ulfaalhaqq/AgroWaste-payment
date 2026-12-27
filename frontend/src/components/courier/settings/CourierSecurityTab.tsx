@@ -24,6 +24,9 @@ export function CourierSecurityTab({
           <h3 className="font-bold text-courier-primary text-sm">
             Ubah Kata Sandi
           </h3>
+          <p className="text-[11px] text-courier-textsecondary">
+            Gunakan kombinasi kata sandi yang kuat agar akun kurir tetap aman.
+          </p>
         </div>
         <form
           onSubmit={(e) => {
@@ -35,25 +38,25 @@ export function CourierSecurityTab({
         >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-1">
+              <label className="block text-xs font-bold text-courier-textsecondary mb-1.5">
                 Kata Sandi Sekarang
               </label>
               <input type="password" required className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-1">
+              <label className="block text-xs font-bold text-courier-textsecondary mb-1.5">
                 Kata Sandi Baru
               </label>
               <input type="password" required className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-1">
+              <label className="block text-xs font-bold text-courier-textsecondary mb-1.5">
                 Ulangi Sandi Baru
               </label>
               <input type="password" required className={inputCls} />
             </div>
           </div>
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end pt-2 border-t border-courier-hairline">
             <button
               type="submit"
               className="px-6 py-2.5 bg-courier-primary hover:bg-green-800 text-white font-bold text-xs rounded-xl shadow-md shadow-courier-primary/20 transition-all cursor-pointer"

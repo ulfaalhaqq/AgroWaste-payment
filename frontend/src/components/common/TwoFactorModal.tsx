@@ -82,8 +82,14 @@ export default function TwoFactorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-gray-200 relative overflow-hidden pointer-events-auto">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-gray-200 relative overflow-hidden"
+      >
         {/* Background Accent */}
         <div className="absolute -right-12 -top-12 w-36 h-36 bg-[#009A44]/10 rounded-full blur-2xl pointer-events-none"></div>
 

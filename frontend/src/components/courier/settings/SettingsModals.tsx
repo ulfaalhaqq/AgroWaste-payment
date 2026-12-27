@@ -16,8 +16,14 @@ export function DeleteAvatarModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-courier-surfacewhite w-full max-w-sm rounded-3xl border border-courier-hairline overflow-hidden p-7 sm:p-8 text-center space-y-4 animate-fade-in shadow-xl">
+    <div
+      onClick={onCancel}
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-courier-surfacewhite w-full max-w-sm rounded-3xl border border-courier-hairline overflow-hidden p-7 sm:p-8 text-center space-y-4 shadow-xl"
+      >
         <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
           <svg
             className="w-8 h-8"
@@ -72,8 +78,14 @@ export function SuccessModal({ isOpen, onClose }: SuccessModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-courier-surfacewhite w-full max-w-sm rounded-3xl border border-courier-hairline overflow-hidden p-7 sm:p-8 text-center space-y-4 animate-fade-in shadow-xl">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-courier-surfacewhite w-full max-w-sm rounded-3xl border border-courier-hairline overflow-hidden p-7 sm:p-8 text-center space-y-4 shadow-xl"
+      >
         <div className="w-16 h-16 bg-green-100 text-courier-primary rounded-full flex items-center justify-center mx-auto mb-4">
           <svg
             className="w-8 h-8"

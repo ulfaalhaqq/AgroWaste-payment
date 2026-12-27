@@ -39,7 +39,7 @@ export function ProfileAvatarCard({
   const locationLabel = [kecamatan, kabupaten].filter(Boolean).join(", ");
 
   return (
-    <div className="lg:col-span-4 lg:sticky lg:top-6 bg-courier-surfacewhite border border-courier-hairline rounded-2xl overflow-hidden shadow-sm">
+    <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl overflow-hidden shadow-sm">
       {/* Bagian Atas: Foto & Identitas */}
       <div className="p-6 sm:p-7 flex flex-col items-center text-center">
         <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full mb-5 relative group">
