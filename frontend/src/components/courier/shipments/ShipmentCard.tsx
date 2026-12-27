@@ -46,15 +46,15 @@ export function ShipmentCard({
     "Limbah Organik AgroWaste";
   const waUrl = buildBuyerWhatsAppUrl(shipment);
 
-  const handleToggleExpand = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleToggleExpand = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
     onSelect();
     setIsExpanded((prev) => !prev);
   };
 
   return (
     <div
-      onClick={onSelect}
+      onClick={() => handleToggleExpand()}
       className={`bg-courier-surfacewhite border rounded-xl p-2.5 sm:p-3.5 shadow-2xs hover:shadow-sm transition-all cursor-pointer ${
         isSelected
           ? "border-courier-primary ring-1 ring-courier-primary"
@@ -129,7 +129,7 @@ export function ShipmentCard({
             onClick={handleToggleExpand}
             aria-expanded={isExpanded}
             title={isExpanded ? "Tutup detail" : "Buka detail"}
-            className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-courier-warmbg hover:bg-courier-primary/10 text-courier-textsecondary hover:text-courier-primary border border-courier-hairline flex items-center justify-center transition-colors"
+            className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-courier-warmbg hover:bg-courier-primary/10 text-courier-textsecondary hover:text-courier-primary border border-courier-hairline flex items-center justify-center transition-colors cursor-pointer"
           >
             <ChevronDown
               className={`w-3.5 h-3.5 transition-transform duration-200 ${
@@ -244,7 +244,7 @@ export function ShipmentCard({
           <button
             type="button"
             onClick={handleToggleExpand}
-            className="text-[10px] sm:text-[11px] font-bold text-courier-primary hover:underline px-1 py-0.5"
+            className="text-[10px] sm:text-[11px] font-bold text-courier-primary hover:underline px-1 py-0.5 cursor-pointer"
           >
             {isExpanded ? (
               "Tutup Detail"
@@ -266,7 +266,7 @@ export function ShipmentCard({
                 onOpenStatusConfirm(shipment.id, "sedang_berjalan");
               }}
               disabled={isUpdating}
-              className="px-3 py-1 bg-courier-primary hover:bg-green-800 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs"
+              className="px-3 py-1 bg-courier-primary hover:bg-green-800 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer"
             >
               Mulai Kirim
             </button>
@@ -279,7 +279,7 @@ export function ShipmentCard({
                 onOpenStatusConfirm(shipment.id, "selesai");
               }}
               disabled={isUpdating}
-              className="px-3 py-1 bg-courier-primary hover:bg-green-800 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs"
+              className="px-3 py-1 bg-courier-primary hover:bg-green-800 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer"
             >
               Konfirmasi Sampai
             </button>
