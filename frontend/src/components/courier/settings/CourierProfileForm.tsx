@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import { Check, Pencil, X } from "lucide-react";
 import { calculateDeliveryCost } from "@/lib/location";
 import {
   CustomVehicleDropdown,
@@ -36,6 +37,8 @@ interface CourierProfileFormProps {
   submitting: boolean;
   onSubmit: (e: React.FormEvent) => void;
 }
+
+type SectionKey = "personal" | "vehicle" | "location" | null;
 
 function formatRupiah(n: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -73,6 +76,8 @@ export function CourierProfileForm({
   submitting,
   onSubmit,
 }: CourierProfileFormProps) {
+  const [editingSection, setEditingSection] = useState<SectionKey>(null);
+
   const liveShippingSample = useMemo(() => {
     const sampleWeight = vehicleType === "Motor" ? 20 : 150;
     return calculateDeliveryCost(15, sampleWeight);
@@ -81,109 +86,270 @@ export function CourierProfileForm({
   const inputCls =
     "w-full px-4 py-2.5 bg-courier-surfacewhite border border-courier-hairline rounded-xl text-sm focus:outline-none focus:border-courier-primary focus:ring-1 focus:ring-courier-primary text-courier-textprimary";
 
+  const handleSectionSubmit = async (e: React.FormEvent) => {
+    await onSubmit(e);
+    setEditingSection(null);
+  };
+
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
-      {/* Informasi Pribadi */}
-      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl overflow-hidden shadow-sm">
-        <div className="bg-courier-warmbg/50 px-5 sm:px-6 py-4 border-b border-courier-hairline">
-          <h3 className="font-bold text-courier-primary text-sm">
-            Informasi Pribadi
-          </h3>
-        </div>
-        <div className="p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Nama Lengkap *
-              </label>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Nomor Telepon *
-              </label>
-              <input
-                type="text"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className={inputCls}
-              />
-            </div>
-          </div>
+    <div className="space-y-6">
+      {/* 1. INFORMASI PRIBADI */}
+      <form
+        onSubmit={handleSectionSubmit}
+        className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl overflow-hidden shadow-sm"
+      >
+        <div className="bg-courier-warmbg/50 px-5 sm:px-6 py-4 border-b border-courier-hairline flex items-center justify-between gap-3">
           <div>
-            <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-              Alamat Email *
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={inputCls}
-            />
+            <h3 className="font-bold text-courier-primary text-sm">
+              Informasi Pribadi
+            </h3>
+            <p className="text-[11px] text-courier-textsecondary">
+              Identitas dasar dan kontak aktif kurir.
+            </p>
           </div>
-        </div>
-      </div>
 
-      {/* Detail Kendaraan & Ongkir */}
-      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl overflow-hidden shadow-sm">
-        <div className="bg-courier-warmbg/50 px-5 sm:px-6 py-4 border-b border-courier-hairline flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-          <h3 className="font-bold text-courier-primary text-sm">
-            Detail Kendaraan Armada &amp; Skema Tarif Ongkir
-          </h3>
-          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 w-fit">
-            Terhubung dengan Kalkulator Ongkir
-          </span>
+          {editingSection === "personal" ? (
+            <button
+              type="button"
+              onClick={() => setEditingSection(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:bg-courier-warmbg text-xs font-bold text-courier-textsecondary transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Batal</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingSection("personal")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:border-courier-primary/40 hover:text-courier-primary text-xs font-bold text-courier-textprimary transition-colors cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>Edit</span>
+            </button>
+          )}
         </div>
+
+        <div className="p-5 sm:p-6">
+          {editingSection === "personal" ? (
+            <div className="space-y-5 animate-fade-in">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Nama Lengkap *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Nomor Telepon *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                  Alamat Email *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-courier-hairline">
+                <button
+                  type="button"
+                  onClick={() => setEditingSection(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-courier-textsecondary hover:bg-courier-warmbg transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{submitting ? "Menyimpan..." : "Simpan"}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-6 text-sm">
+              <div>
+                <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                  Nama Lengkap
+                </span>
+                <span className="font-semibold text-courier-textprimary">
+                  {fullName || "-"}
+                </span>
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                  Nomor Telepon
+                </span>
+                <span className="font-semibold text-courier-textprimary font-tabular">
+                  {phone || "-"}
+                </span>
+              </div>
+              <div className="sm:col-span-2">
+                <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                  Alamat Email
+                </span>
+                <span className="font-semibold text-courier-textprimary break-all">
+                  {email || "-"}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      </form>
+
+      {/* 2. DETAIL KENDARAAN ARMADA & TARIF ONGKIR */}
+      <form
+        onSubmit={handleSectionSubmit}
+        className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl overflow-hidden shadow-sm"
+      >
+        <div className="bg-courier-warmbg/50 px-5 sm:px-6 py-4 border-b border-courier-hairline flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-courier-primary text-sm">
+              Detail Kendaraan Armada &amp; Skema Tarif Ongkir
+            </h3>
+            <p className="text-[11px] text-courier-textsecondary">
+              Terhubung otomatis dengan kalkulator ongkir sistem.
+            </p>
+          </div>
+
+          {editingSection === "vehicle" ? (
+            <button
+              type="button"
+              onClick={() => setEditingSection(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:bg-courier-warmbg text-xs font-bold text-courier-textsecondary transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Batal</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingSection("vehicle")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:border-courier-primary/40 hover:text-courier-primary text-xs font-bold text-courier-textprimary transition-colors cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>Edit</span>
+            </button>
+          )}
+        </div>
+
         <div className="p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Jenis Kendaraan Armada *
-              </label>
-              <CustomVehicleDropdown
-                value={vehicleType}
-                onChange={setVehicleType}
-              />
-            </div>
+          {editingSection === "vehicle" ? (
+            <div className="space-y-5 animate-fade-in">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Jenis Kendaraan Armada *
+                  </label>
+                  <CustomVehicleDropdown
+                    value={vehicleType}
+                    onChange={setVehicleType}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Nama Perusahaan / Layanan *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Mis: Mandiri Trans"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Plat Nomor Kendaraan *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={vehiclePlate}
+                    onChange={(e) => setVehiclePlate(e.target.value)}
+                    placeholder="B 1234 CD"
+                    className={`${inputCls} font-tabular uppercase`}
+                  />
+                </div>
+              </div>
 
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Nama Perusahaan / Layanan *
-              </label>
-              <input
-                type="text"
-                required
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="Mis: Mandiri Trans, Kargo Hijau"
-                className={inputCls}
-              />
+              <div className="flex justify-end gap-2 pt-2 border-t border-courier-hairline">
+                <button
+                  type="button"
+                  onClick={() => setEditingSection(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-courier-textsecondary hover:bg-courier-warmbg transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{submitting ? "Menyimpan..." : "Simpan"}</span>
+                </button>
+              </div>
             </div>
-
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Plat Nomor Kendaraan *
-              </label>
-              <input
-                type="text"
-                required
-                value={vehiclePlate}
-                onChange={(e) => setVehiclePlate(e.target.value)}
-                placeholder="B 1234 CD"
-                className={`${inputCls} font-tabular uppercase`}
-              />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-5 gap-x-6 text-sm">
+              <div>
+                <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                  Jenis Kendaraan
+                </span>
+                <span className="font-semibold text-courier-textprimary inline-flex items-center gap-1.5">
+                  {vehicleType === "Motor" ? (
+                    <MotorIcon className="w-4 h-4 text-emerald-700" />
+                  ) : (
+                    <TruckIcon className="w-4 h-4 text-emerald-700" />
+                  )}
+                  {vehicleType}
+                </span>
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                  Perusahaan / Layanan
+                </span>
+                <span className="font-semibold text-courier-textprimary">
+                  {companyName || "-"}
+                </span>
+              </div>
+              <div>
+                <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                  Plat Nomor
+                </span>
+                <span className="font-bold text-courier-textprimary font-tabular uppercase">
+                  {vehiclePlate || "-"}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Live Ongkir Rate Breakdown Box */}
+          {/* Live Ongkir Rate Breakdown Box (Selalu tampil rapi) */}
           <div className="bg-[#F9F8F6] border border-courier-hairline p-4 sm:p-5 rounded-xl space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -245,11 +411,14 @@ export function CourierProfileForm({
             </div>
           </div>
         </div>
-      </div>
+      </form>
 
-      {/* Lokasi & GPS */}
-      <div className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl overflow-hidden shadow-sm">
-        <div className="bg-courier-warmbg/50 px-5 sm:px-6 py-4 border-b border-courier-hairline flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+      {/* 3. LOKASI PRESISI KURIR (GIS & GPS) */}
+      <form
+        onSubmit={handleSectionSubmit}
+        className="bg-courier-surfacewhite border border-courier-hairline rounded-2xl overflow-hidden shadow-sm"
+      >
+        <div className="bg-courier-warmbg/50 px-5 sm:px-6 py-4 border-b border-courier-hairline flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-courier-primary text-sm">
               Lokasi Presisi Kurir (GIS &amp; GPS)
@@ -259,113 +428,195 @@ export function CourierProfileForm({
               Peternak.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onDetectGps}
-            disabled={isDetectingGps}
-            className="px-3.5 py-2 bg-emerald-700 text-white rounded-xl text-xs font-bold hover:bg-emerald-800 transition-colors shadow-sm flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-auto"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
+
+          {editingSection === "location" ? (
+            <button
+              type="button"
+              onClick={() => setEditingSection(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:bg-courier-warmbg text-xs font-bold text-courier-textsecondary transition-colors cursor-pointer"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-            </svg>
-            {isDetectingGps ? "Mendeteksi..." : "Deteksi GPS Presisi"}
-          </button>
+              <X className="w-3.5 h-3.5" />
+              <span>Batal</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingSection("location")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-courier-hairline bg-white hover:border-courier-primary/40 hover:text-courier-primary text-xs font-bold text-courier-textprimary transition-colors cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>Edit</span>
+            </button>
+          )}
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Latitude (Garis Lintang)
-              </label>
-              <input
-                type="text"
-                value={lat}
-                onChange={(e) => setLat(e.target.value)}
-                placeholder="-7.9839"
-                className={`${inputCls} font-tabular`}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Longitude (Garis Bujur)
-              </label>
-              <input
-                type="text"
-                value={lng}
-                onChange={(e) => setLng(e.target.value)}
-                placeholder="112.6214"
-                className={`${inputCls} font-tabular`}
-              />
-            </div>
-          </div>
+        <div className="p-5 sm:p-6">
+          {editingSection === "location" ? (
+            <div className="space-y-5 animate-fade-in">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={onDetectGps}
+                  disabled={isDetectingGps}
+                  className="px-3.5 py-2 bg-emerald-700 text-white rounded-xl text-xs font-bold hover:bg-emerald-800 transition-colors shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                    />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                  </svg>
+                  {isDetectingGps ? "Mendeteksi..." : "Deteksi GPS Presisi"}
+                </button>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Kecamatan
-              </label>
-              <input
-                type="text"
-                value={kecamatan}
-                onChange={(e) => setKecamatan(e.target.value)}
-                placeholder="Klojen"
-                className={inputCls}
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Latitude (Garis Lintang)
+                  </label>
+                  <input
+                    type="text"
+                    value={lat}
+                    onChange={(e) => setLat(e.target.value)}
+                    placeholder="-7.9839"
+                    className={`${inputCls} font-tabular`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Longitude (Garis Bujur)
+                  </label>
+                  <input
+                    type="text"
+                    value={lng}
+                    onChange={(e) => setLng(e.target.value)}
+                    placeholder="112.6214"
+                    className={`${inputCls} font-tabular`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Kecamatan
+                  </label>
+                  <input
+                    type="text"
+                    value={kecamatan}
+                    onChange={(e) => setKecamatan(e.target.value)}
+                    placeholder="Klojen"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Kota / Kabupaten
+                  </label>
+                  <input
+                    type="text"
+                    value={kabupaten}
+                    onChange={(e) => setKabupaten(e.target.value)}
+                    placeholder="Kota Malang"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-courier-textsecondary mb-2">
+                    Provinsi
+                  </label>
+                  <input
+                    type="text"
+                    value={provinsi}
+                    onChange={(e) => setProvinsi(e.target.value)}
+                    placeholder="Jawa Timur"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-courier-hairline">
+                <button
+                  type="button"
+                  onClick={() => setEditingSection(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-courier-textsecondary hover:bg-courier-warmbg transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{submitting ? "Menyimpan..." : "Simpan"}</span>
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Kota / Kabupaten
-              </label>
-              <input
-                type="text"
-                value={kabupaten}
-                onChange={(e) => setKabupaten(e.target.value)}
-                placeholder="Kota Malang"
-                className={inputCls}
-              />
+          ) : (
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
+                <div>
+                  <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                    Latitude
+                  </span>
+                  <span className="font-semibold text-courier-textprimary font-tabular">
+                    {lat || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                    Longitude
+                  </span>
+                  <span className="font-semibold text-courier-textprimary font-tabular">
+                    {lng || "-"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-4 gap-x-6 pt-3 border-t border-courier-hairline">
+                <div>
+                  <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                    Kecamatan
+                  </span>
+                  <span className="font-semibold text-courier-textprimary">
+                    {kecamatan || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                    Kota / Kabupaten
+                  </span>
+                  <span className="font-semibold text-courier-textprimary">
+                    {kabupaten || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] font-bold text-courier-textsecondary uppercase tracking-wider block mb-1">
+                    Provinsi
+                  </span>
+                  <span className="font-semibold text-courier-textprimary">
+                    {provinsi || "-"}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-courier-textsecondary mb-2">
-                Provinsi
-              </label>
-              <input
-                type="text"
-                value={provinsi}
-                onChange={(e) => setProvinsi(e.target.value)}
-                placeholder="Jawa Timur"
-                className={inputCls}
-              />
-            </div>
-          </div>
+          )}
         </div>
-      </div>
-
-      {/* Form Actions */}
-      <div className="flex justify-end items-center pt-2">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="px-6 py-3 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-sm font-bold transition-colors shadow-md shadow-courier-primary/20 cursor-pointer disabled:opacity-60"
-        >
-          {submitting ? "Menyimpan..." : "Simpan Perubahan Profil"}
-        </button>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }

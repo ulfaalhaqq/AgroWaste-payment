@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { ShieldCheck, UserCog } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { getToken, saveAuth } from "@/lib/auth";
 import TwoFactorModal from "@/components/common/TwoFactorModal";
@@ -241,7 +242,8 @@ export default function CourierSettings() {
 
   return (
     <>
-      <div className="space-y-6 sm:space-y-8 pb-20">
+      <div className="space-y-6 sm:space-y-7 pb-20">
+        {/* Header */}
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-courier-primary mb-1.5">
             Pengaturan Profil
@@ -251,16 +253,57 @@ export default function CourierSettings() {
           </p>
         </div>
 
+        {/* Line Slide Menu (Konsisten dengan halaman Wallet) */}
+        <div className="border-b border-courier-hairline flex items-center gap-6 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab("profil")}
+            className={`relative inline-flex items-center gap-2 pb-3 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === "profil"
+                ? "text-courier-primary"
+                : "text-courier-textsecondary hover:text-courier-textprimary"
+            }`}
+          >
+            <UserCog className="w-4 h-4" />
+            <span>Profil &amp; Kendaraan</span>
+            {activeTab === "profil" && (
+              <span className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-courier-primary transition-all" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("keamanan")}
+            className={`relative inline-flex items-center gap-2 pb-3 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              activeTab === "keamanan"
+                ? "text-courier-primary"
+                : "text-courier-textsecondary hover:text-courier-textprimary"
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>Keamanan &amp; 2FA</span>
+            {activeTab === "keamanan" && (
+              <span className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-courier-primary transition-all" />
+            )}
+          </button>
+        </div>
+
         {errorMsg && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold">
             {errorMsg}
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* Layout 2 Kolom Simetris & Sticky */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
           <ProfileAvatarCard
             fullName={fullName}
             companyName={companyName}
+            vehicleType={vehicleType}
+            vehiclePlate={vehiclePlate}
+            kabupaten={kabupaten}
+            kecamatan={kecamatan}
+            is2FAEnabled={is2FAEnabled}
             avatarUrl={avatarUrl}
             avatarUploading={avatarUploading}
             avatarDeleting={avatarDeleting}
@@ -268,32 +311,7 @@ export default function CourierSettings() {
             onDelete={() => avatarUrl && setIsDeleteConfirmOpen(true)}
           />
 
-          <div className="lg:col-span-8 space-y-6">
-            <div className="flex gap-2 sm:gap-3 border-b border-courier-hairline pb-3">
-              <button
-                type="button"
-                onClick={() => setActiveTab("profil")}
-                className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === "profil"
-                    ? "bg-courier-primary text-white shadow-md shadow-courier-primary/20"
-                    : "bg-courier-warmbg text-courier-textsecondary hover:text-courier-textprimary"
-                }`}
-              >
-                Profil &amp; Kendaraan
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("keamanan")}
-                className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === "keamanan"
-                    ? "bg-courier-primary text-white shadow-md shadow-courier-primary/20"
-                    : "bg-courier-warmbg text-courier-textsecondary hover:text-courier-textprimary"
-                }`}
-              >
-                Keamanan &amp; 2FA
-              </button>
-            </div>
-
+          <div className="lg:col-span-8">
             {activeTab === "profil" ? (
               <CourierProfileForm
                 fullName={fullName}
