@@ -80,7 +80,6 @@ export function UserFilterToolbar({
             className="appearance-none h-8 pl-8 pr-7 bg-white hover:bg-gray-50 border border-black/10 rounded-xl text-xs font-semibold text-admin-textprimary focus:outline-none focus:ring-2 focus:ring-admin-primary/10 focus:border-admin-primary/40 cursor-pointer transition-all"
           >
             <option value="ALL">Semua Peran</option>
-            <option value="admin">Admin</option>
             <option value="peternak">Peternak</option>
             <option value="pembeli">Pembeli</option>
             <option value="logistik">Logistik</option>

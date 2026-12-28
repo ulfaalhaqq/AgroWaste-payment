@@ -3,6 +3,7 @@ export interface AdminUser {
   name: string;
   email: string;
   role: string;
+  phone?: string | null;
   avatar_url?: string | null;
   is_suspended: boolean | number;
   created_at: string;
@@ -11,7 +12,7 @@ export interface AdminUser {
   peternak_profile?: { nama_peternakan: string; badge?: string } | null;
 }
 
-export type RoleFilter = "ALL" | "admin" | "peternak" | "pembeli" | "logistik";
+export type RoleFilter = "ALL" | "peternak" | "pembeli" | "logistik";
 export type StatusFilter = "ALL" | "active" | "suspended";
 export type SortOrder = "newest" | "oldest";
 

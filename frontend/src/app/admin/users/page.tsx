@@ -9,6 +9,7 @@ import { UserTable } from "@/components/admin/users/UserTable";
 import { CreateCourierModal } from "@/components/admin/users/CreateCourierModal";
 import { ConfirmActionModal } from "@/components/admin/users/ConfirmActionModal";
 import { UserDetailModal } from "@/components/admin/users/UserDetailModal";
+import { EditUserModal } from "@/components/admin/users/EditUserModal";
 import type {
   AdminUser,
   RoleFilter,
@@ -30,6 +31,7 @@ function AdminUserManagementContent() {
   const [search, setSearch] = useState("");
   const [suspendingId, setSuspendingId] = useState<string | null>(null);
   const [viewingUser, setViewingUser] = useState<AdminUser | null>(null);
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [confirmUser, setConfirmUser] = useState<AdminUser | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isCourierModalOpen, setIsCourierModalOpen] = useState(false);
@@ -39,7 +41,10 @@ function AdminUserManagementContent() {
     apiFetch("/admin/users")
       .then((r) => (r.ok ? r.json() : { data: [] }))
       .then((json) => {
-        setUsers(json.data ?? []);
+        const nonAdminUsers = (json.data ?? []).filter(
+          (u: AdminUser) => u.role !== "admin",
+        );
+        setUsers(nonAdminUsers);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -50,13 +55,7 @@ function AdminUserManagementContent() {
   }, []);
 
   useEffect(() => {
-    const validRoles: RoleFilter[] = [
-      "ALL",
-      "admin",
-      "peternak",
-      "pembeli",
-      "logistik",
-    ];
+    const validRoles: RoleFilter[] = ["ALL", "peternak", "pembeli", "logistik"];
     setRoleFilter(validRoles.includes(urlRole) ? urlRole : "ALL");
     setSearch(urlSearch);
   }, [urlRole, urlSearch]);
@@ -113,10 +112,7 @@ function AdminUserManagementContent() {
     });
   }, [users, roleFilter, statusFilter, search, sortOrder]);
 
-  const totalActive = useMemo(
-    () => users.filter((u) => u.role !== "admin").length,
-    [users],
-  );
+  const totalActive = useMemo(() => users.length, [users]);
   const totalPeternak = useMemo(
     () => users.filter((u) => u.role === "peternak").length,
     [users],
@@ -201,6 +197,7 @@ function AdminUserManagementContent() {
           loading={loading}
           suspendingId={suspendingId}
           onViewUser={(user) => setViewingUser(user)}
+          onEditUser={(user) => setEditingUser(user)}
           onRequestToggleSuspend={(user) => setConfirmUser(user)}
         />
       </div>
@@ -219,6 +216,16 @@ function AdminUserManagementContent() {
         user={viewingUser}
         onClose={() => setViewingUser(null)}
         onRequestToggleSuspend={(user) => setConfirmUser(user)}
+      />
+
+      <EditUserModal
+        user={editingUser}
+        onClose={() => setEditingUser(null)}
+        onSuccess={() => {
+          setActionError(null);
+          fetchUsers();
+        }}
+        onError={(msg) => setActionError(msg)}
       />
 
       <ConfirmActionModal

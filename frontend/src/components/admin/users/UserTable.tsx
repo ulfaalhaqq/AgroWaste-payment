@@ -9,6 +9,7 @@ interface UserTableProps {
   loading: boolean;
   suspendingId: string | null;
   onViewUser: (user: AdminUser) => void;
+  onEditUser: (user: AdminUser) => void;
   onRequestToggleSuspend: (user: AdminUser) => void;
 }
 
@@ -18,12 +19,13 @@ export function UserTable({
   loading,
   suspendingId,
   onViewUser,
+  onEditUser,
   onRequestToggleSuspend,
 }: UserTableProps) {
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[780px] text-left border-collapse">
+        <table className="w-full min-w-[820px] text-left border-collapse">
           <thead>
             <tr className="border-b border-admin-hairline bg-[#F9F8F6] text-[10px] font-bold text-admin-textsecondary uppercase tracking-wider">
               <th className="pl-6 pr-3 py-3.5 w-14">No</th>
@@ -31,7 +33,7 @@ export function UserTable({
               <th className="px-4 py-3.5">Peran</th>
               <th className="px-4 py-3.5">Status Akun</th>
               <th className="px-4 py-3.5">Bergabung Pada</th>
-              <th className="px-6 py-3.5 text-center w-40">Opsi</th>
+              <th className="px-6 py-3.5 text-center w-48">Opsi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-admin-hairline">
@@ -162,6 +164,28 @@ export function UserTable({
                               strokeLinecap="round"
                               strokeLinejoin="round"
                               d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                            />
+                          </svg>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onEditUser(user)}
+                          title="Edit pengguna"
+                          aria-label={`Edit ${user.name}`}
+                          className="p-1.5 rounded-lg border border-black/10 bg-white text-admin-textsecondary hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-colors cursor-pointer"
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                             />
                           </svg>
                         </button>
