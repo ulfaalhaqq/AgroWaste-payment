@@ -24,7 +24,6 @@ import {
   type StockFilter,
 } from "@/components/seller/inventory/InventoryTable";
 import {
-  AddedProductSuccessModal,
   DeleteProductModal,
   InventoryFormModal,
   RestockModal,
@@ -53,7 +52,10 @@ export default function InventoryPage() {
   const [submitLabel, setSubmitLabel] = useState("Menyimpan...");
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
-  const [addedPopupOpen, setAddedPopupOpen] = useState(false);
+  const [successPopup, setSuccessPopup] = useState<{
+    title: string;
+    message: string;
+  } | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -313,7 +315,12 @@ export default function InventoryPage() {
               : p,
           ),
         );
+        const productName = restockProduct.name;
         setRestockProduct(null);
+        setSuccessPopup({
+          title: "Stok Berhasil Ditambahkan",
+          message: `Stok "${productName}" berhasil ditambah ${added.toLocaleString("id-ID")} kg. Total stok sekarang ${newStock.toLocaleString("id-ID")} kg.`,
+        });
       } else {
         setRestockError(json.message ?? "Gagal menambah stok.");
       }
@@ -473,7 +480,11 @@ export default function InventoryPage() {
         setModalOpen(false);
         setFormSuccess(null);
         clearImages();
-        setAddedPopupOpen(true);
+        setSuccessPopup({
+          title: "Produk Berhasil Ditambahkan",
+          message:
+            "Produk berhasil ditambahkan dan sedang menunggu verifikasi admin.",
+        });
       } else {
         setProducts((prev) =>
           prev.map((p) => {
@@ -511,9 +522,14 @@ export default function InventoryPage() {
             };
           }),
         );
+        const savedName = form.name;
         setModalOpen(false);
         setFormSuccess(null);
         clearImages();
+        setSuccessPopup({
+          title: "Produk Berhasil Diperbarui",
+          message: `Perubahan pada produk "${savedName}" berhasil disimpan.`,
+        });
       }
     } catch {
       setFormError("Tidak dapat terhubung ke server.");
@@ -525,6 +541,7 @@ export default function InventoryPage() {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     const id = deleteTarget.id;
+    const deletedName = deleteTarget.name;
     setDeleting(id);
     setDeleteError(null);
     try {
@@ -532,6 +549,10 @@ export default function InventoryPage() {
       if (res.ok) {
         setProducts((prev) => prev.filter((p) => p.id !== id));
         setDeleteTarget(null);
+        setSuccessPopup({
+          title: "Produk Berhasil Dihapus",
+          message: `Produk "${deletedName}" telah dihapus dari inventaris.`,
+        });
       } else {
         const json = await res.json().catch(() => null);
         setDeleteError(json?.message ?? "Gagal menghapus produk.");
@@ -645,10 +666,47 @@ export default function InventoryPage() {
         onConfirm={confirmDelete}
       />
 
-      <AddedProductSuccessModal
-        isOpen={addedPopupOpen}
-        onClose={() => setAddedPopupOpen(false)}
-      />
+      {/* Pop-up Sukses untuk semua aksi (Tambah, Edit, + Stok, Hapus) */}
+      {successPopup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setSuccessPopup(null)}
+        >
+          <div
+            className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl max-w-md w-full p-6 shadow-xl text-center space-y-4 animate-fade-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-12 h-12 rounded-full bg-emerald-100 text-seller-semgreen flex items-center justify-center mx-auto">
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.5}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+            <h3 className="text-lg font-bold text-seller-textprimary">
+              {successPopup.title}
+            </h3>
+            <p className="text-sm text-seller-textsecondary leading-relaxed">
+              {successPopup.message}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSuccessPopup(null)}
+              className="w-full py-2.5 px-4 bg-seller-primary hover:bg-seller-primary-hover text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
+            >
+              Mengerti
+            </button>
+          </div>
+        </div>
+      )}
 
       <ViewProductModal
         product={viewProduct}
