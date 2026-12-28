@@ -34,18 +34,40 @@ class AdminController extends Controller
         $users = User::with(['peternakProfile', 'buyerProfile'])
             ->orderBy('created_at', 'desc')
             ->get();
-            
+
         return response()->json(['success' => true, 'data' => $users], 200);
+    }
+
+    /**
+     * Memperbarui data dasar pengguna oleh Admin (role dikunci)
+     */
+    public function updateUser(Request $request, string $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        $validated = $request->validate([
+            'name'  => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:20',
+        ]);
+
+        $user->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Data akun {$user->name} berhasil diperbarui.",
+            'data'    => $user->fresh(['peternakProfile', 'buyerProfile']),
+        ]);
     }
 
     // Fitur Suspend Akun
     public function suspendUser(string $id): JsonResponse
     {
         $user = User::findOrFail($id);
-        
+
         // Toggle status suspend
         $user->update(['is_suspended' => !$user->is_suspended]);
-        
+
         $statusStr = $user->is_suspended ? 'ditangguhkan' : 'diaktifkan kembali';
         return response()->json(['success' => true, 'message' => "Akun {$user->name} berhasil {$statusStr}.", 'data' => $user]);
     }

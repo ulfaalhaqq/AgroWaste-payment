@@ -90,6 +90,7 @@ Route::prefix('v1')->group(function () {
             Route::post('/articles', [\App\Http\Controllers\Api\ArticleController::class, 'store']); // Artikel Edukasi
             Route::get('/dashboard', [\App\Http\Controllers\Api\AdminController::class, 'dashboard']);
             Route::get('/users', [\App\Http\Controllers\Api\AdminController::class, 'usersIndex']);
+            Route::put('/users/{id}', [\App\Http\Controllers\Api\AdminController::class, 'updateUser']);
             Route::put('/users/{id}/suspend', [\App\Http\Controllers\Api\AdminController::class, 'suspendUser']);
             Route::get('/shipments', [\App\Http\Controllers\Api\AdminController::class, 'getShipments']);
             Route::get('/couriers', [\App\Http\Controllers\Api\AdminController::class, 'getCouriers']);
