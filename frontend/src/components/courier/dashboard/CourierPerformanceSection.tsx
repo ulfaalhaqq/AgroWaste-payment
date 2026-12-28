@@ -324,7 +324,7 @@ export function CourierPerformanceSection({
           href="/courier/shipments"
           className="w-full py-3 bg-white hover:bg-gray-50 text-courier-primary rounded-xl text-xs sm:text-sm font-bold text-center transition-colors shadow-sm"
         >
-          Kelola Shipments
+          Kelola Pengiriman
         </Link>
       </div>
     </div>
