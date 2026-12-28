@@ -1,8 +1,16 @@
 "use client";
 
 import React from "react";
+import {
+  ArrowUpDown,
+  ChevronDown,
+  ListFilter,
+  Layers,
+  Package,
+} from "lucide-react";
 import { getProductImageUrl } from "@/lib/api";
 import {
+  Category,
   PRODUCTS_PER_PAGE,
   Product,
   categoryBadgeClass,
@@ -11,10 +19,27 @@ import {
   statusInfo,
 } from "./inventoryHelpers";
 
+export type StockFilter = "all" | "available" | "empty";
+export type SortOption =
+  | "newest"
+  | "stock_asc"
+  | "stock_desc"
+  | "price_asc"
+  | "price_desc";
+
 interface InventoryTableProps {
   loading: boolean;
   search: string;
   onSearchChange: (v: string) => void;
+  statusFilter: string;
+  onStatusFilterChange: (v: string) => void;
+  categoryFilter: string;
+  onCategoryFilterChange: (v: string) => void;
+  stockFilter: StockFilter;
+  onStockFilterChange: (v: StockFilter) => void;
+  sortBy: SortOption;
+  onSortByChange: (v: SortOption) => void;
+  categories: Category[];
   visibleCount: number;
   paginatedProducts: Product[];
   safePage: number;
@@ -33,6 +58,15 @@ export function InventoryTable({
   loading,
   search,
   onSearchChange,
+  statusFilter,
+  onStatusFilterChange,
+  categoryFilter,
+  onCategoryFilterChange,
+  stockFilter,
+  onStockFilterChange,
+  sortBy,
+  onSortByChange,
+  categories,
   visibleCount,
   paginatedProducts,
   safePage,
@@ -48,50 +82,125 @@ export function InventoryTable({
 }: InventoryTableProps) {
   return (
     <div className="bg-seller-surfacewhite border border-seller-hairline rounded-2xl overflow-hidden">
-      {/* Toolbar */}
-      <div className="p-4 border-b border-seller-hairline flex flex-col md:flex-row justify-between items-center gap-4">
-        <div className="relative w-full md:w-64">
-          <svg
-            className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-seller-textsecondary"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+      {/* Toolbar Search + Filter + Sort + Tambah Produk */}
+      <div className="p-4 border-b border-seller-hairline flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 flex-1">
+          {/* Search */}
+          <div className="relative w-full sm:w-56">
+            <svg
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-seller-textsecondary"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Cari nama produk..."
+              className="w-full pl-9 pr-4 py-2 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs focus:outline-none focus:ring-1 focus:ring-seller-primary"
             />
-          </svg>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Cari nama produk..."
-            className="w-full pl-9 pr-4 py-2 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs focus:outline-none focus:ring-1 focus:ring-seller-primary"
-          />
+          </div>
+
+          {/* Filter Status */}
+          <div className="relative w-full sm:w-auto">
+            <ListFilter className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              value={statusFilter}
+              onChange={(e) => onStatusFilterChange(e.target.value)}
+              className="w-full sm:w-auto appearance-none pl-8 pr-8 py-2 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs font-medium text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary cursor-pointer"
+            >
+              <option value="all">Semua Status</option>
+              <option value="aktif">Aktif</option>
+              <option value="pending">Menunggu</option>
+              <option value="ditolak">Ditolak</option>
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-seller-textsecondary absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+
+          {/* Filter Kategori */}
+          <div className="relative w-full sm:w-auto">
+            <Layers className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              value={categoryFilter}
+              onChange={(e) => onCategoryFilterChange(e.target.value)}
+              className="w-full sm:w-auto appearance-none pl-8 pr-8 py-2 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs font-medium text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary cursor-pointer"
+            >
+              <option value="all">Semua Kategori</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {prettyCategory(c.name)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-seller-textsecondary absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+
+          {/* Filter Stok */}
+          <div className="relative w-full sm:w-auto">
+            <Package className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              value={stockFilter}
+              onChange={(e) =>
+                onStockFilterChange(e.target.value as StockFilter)
+              }
+              className="w-full sm:w-auto appearance-none pl-8 pr-8 py-2 border border-seller-hairline rounded-xl bg-[#F9F8F6] text-xs font-medium text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary cursor-pointer"
+            >
+              <option value="all">Semua Stok</option>
+              <option value="available">Stok Tersedia</option>
+              <option value="empty">Stok Habis</option>
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-seller-textsecondary absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onAdd}
-          className="flex items-center gap-2 px-4 py-2 bg-seller-primary hover:bg-seller-primary-hover text-white rounded-xl text-xs font-bold transition-colors w-full md:w-auto justify-center cursor-pointer"
-        >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 justify-end">
+          {/* Sort */}
+          <div className="relative w-full sm:w-auto">
+            <ArrowUpDown className="w-3.5 h-3.5 text-seller-textsecondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              value={sortBy}
+              onChange={(e) => onSortByChange(e.target.value as SortOption)}
+              className="w-full sm:w-auto appearance-none pl-8 pr-8 py-2 border border-seller-hairline rounded-xl bg-white text-xs font-semibold text-seller-textprimary focus:outline-none focus:ring-1 focus:ring-seller-primary cursor-pointer"
+            >
+              <option value="newest">Terbaru</option>
+              <option value="stock_asc">Stok Terendah</option>
+              <option value="stock_desc">Stok Tertinggi</option>
+              <option value="price_asc">Harga Terendah</option>
+              <option value="price_desc">Harga Tertinggi</option>
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-seller-textsecondary absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+
+          {/* Tambah Produk */}
+          <button
+            type="button"
+            onClick={onAdd}
+            className="w-full sm:w-auto flex items-center gap-2 px-4 py-2 bg-seller-primary hover:bg-seller-primary-hover text-white rounded-xl text-xs font-bold transition-colors justify-center cursor-pointer shrink-0"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2.5}
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
-          Tambah Produk
-        </button>
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2.5}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            Tambah Produk
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -125,8 +234,11 @@ export function InventoryTable({
                   colSpan={7}
                   className="px-6 py-8 text-center text-seller-textsecondary text-xs"
                 >
-                  {search
-                    ? "Tidak ada produk yang cocok."
+                  {search ||
+                  statusFilter !== "all" ||
+                  categoryFilter !== "all" ||
+                  stockFilter !== "all"
+                    ? "Tidak ada produk yang cocok dengan filter."
                     : 'Belum ada produk. Klik "Tambah Produk" untuk mulai.'}
                 </td>
               </tr>
@@ -199,7 +311,7 @@ export function InventoryTable({
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-col items-start gap-1">
                         <span
                           className={`font-bold font-tabular ${
                             isOutOfStock
@@ -213,8 +325,8 @@ export function InventoryTable({
                           </span>
                         </span>
                         {isOutOfStock && (
-                          <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 text-[10px] font-bold uppercase tracking-wider">
-                            Habis
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 text-[10px] font-bold uppercase tracking-wider">
+                            Stok Habis
                           </span>
                         )}
                       </div>

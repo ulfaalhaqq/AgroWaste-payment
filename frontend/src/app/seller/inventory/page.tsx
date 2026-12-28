@@ -18,7 +18,11 @@ import {
   getEffectiveStock,
 } from "@/components/seller/inventory/inventoryHelpers";
 import { InventoryStatsCards } from "@/components/seller/inventory/InventoryStatsCards";
-import { InventoryTable } from "@/components/seller/inventory/InventoryTable";
+import {
+  InventoryTable,
+  type SortOption,
+  type StockFilter,
+} from "@/components/seller/inventory/InventoryTable";
 import {
   AddedProductSuccessModal,
   DeleteProductModal,
@@ -35,6 +39,10 @@ export default function InventoryPage() {
     useState<SellerLocation>(EMPTY_LOCATION);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [stockFilter, setStockFilter] = useState<StockFilter>("all");
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [currentPage, setCurrentPage] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -112,17 +120,68 @@ export default function InventoryPage() {
     });
   }, []);
 
-  const visible = useMemo(
-    () =>
-      products.filter((p) =>
-        p.name.toLowerCase().includes(search.toLowerCase()),
-      ),
-    [products, search],
-  );
+  const visible = useMemo(() => {
+    const filtered = products.filter((p) => {
+      const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
+
+      const matchStatus =
+        statusFilter === "all"
+          ? true
+          : statusFilter === "pending"
+            ? p.status === "pending" || p.status === "menunggu_review"
+            : p.status === statusFilter;
+
+      const matchCategory =
+        categoryFilter === "all" || p.category?.id === categoryFilter;
+
+      const stock = getEffectiveStock(p, orders);
+      const matchStock =
+        stockFilter === "all"
+          ? true
+          : stockFilter === "empty"
+            ? stock <= 0
+            : stock > 0;
+
+      return matchSearch && matchStatus && matchCategory && matchStock;
+    });
+
+    if (sortBy === "newest") return filtered;
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "stock_asc") {
+        return getEffectiveStock(a, orders) - getEffectiveStock(b, orders);
+      }
+      if (sortBy === "stock_desc") {
+        return getEffectiveStock(b, orders) - getEffectiveStock(a, orders);
+      }
+      if (sortBy === "price_asc") {
+        return Number(a.price) - Number(b.price);
+      }
+      if (sortBy === "price_desc") {
+        return Number(b.price) - Number(a.price);
+      }
+      return 0;
+    });
+  }, [
+    products,
+    orders,
+    search,
+    statusFilter,
+    categoryFilter,
+    stockFilter,
+    sortBy,
+  ]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, products.length]);
+  }, [
+    search,
+    statusFilter,
+    categoryFilter,
+    stockFilter,
+    sortBy,
+    products.length,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / PRODUCTS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -523,6 +582,15 @@ export default function InventoryPage() {
           loading={loading}
           search={search}
           onSearchChange={setSearch}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          categoryFilter={categoryFilter}
+          onCategoryFilterChange={setCategoryFilter}
+          stockFilter={stockFilter}
+          onStockFilterChange={setStockFilter}
+          sortBy={sortBy}
+          onSortByChange={setSortBy}
+          categories={categories}
           visibleCount={visible.length}
           paginatedProducts={paginatedProducts}
           safePage={safePage}
