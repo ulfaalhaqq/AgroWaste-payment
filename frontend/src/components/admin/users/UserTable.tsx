@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { formatRole, statusInfo, type AdminUser } from "./userTypes";
 
 interface UserTableProps {
@@ -13,6 +13,8 @@ interface UserTableProps {
   onRequestToggleSuspend: (user: AdminUser) => void;
 }
 
+const PAGE_SIZE = 10;
+
 export function UserTable({
   users,
   totalCount,
@@ -22,6 +24,19 @@ export function UserTable({
   onEditUser,
   onRequestToggleSuspend,
 }: UserTableProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
+
+  // Reset ke halaman 1 jika jumlah data berubah akibat filter/pencarian
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [users.length]);
+
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const paginatedUsers = users.slice(startIndex, startIndex + PAGE_SIZE);
+  const endIndex = Math.min(startIndex + PAGE_SIZE, users.length);
+
   return (
     <>
       <div className="overflow-x-auto">
@@ -48,7 +63,7 @@ export function UserTable({
               </tr>
             )}
 
-            {!loading && users.length === 0 && (
+            {!loading && paginatedUsers.length === 0 && (
               <tr>
                 <td
                   colSpan={6}
@@ -60,9 +75,10 @@ export function UserTable({
             )}
 
             {!loading &&
-              users.map((user, index) => {
+              paginatedUsers.map((user, index) => {
                 const role = formatRole(user.role);
                 const status = statusInfo(user.is_suspended);
+                const rowNumber = startIndex + index + 1;
                 const joinedAt = new Date(user.created_at).toLocaleDateString(
                   "id-ID",
                   {
@@ -84,7 +100,7 @@ export function UserTable({
                     className="hover:bg-admin-warmbg/40 transition-colors group"
                   >
                     <td className="pl-6 pr-3 py-4 text-xs font-bold text-admin-textsecondary font-tabular">
-                      {index + 1}
+                      {rowNumber}
                     </td>
 
                     <td className="px-4 py-4">
@@ -215,17 +231,43 @@ export function UserTable({
         </table>
       </div>
 
-      {/* Footer Info */}
-      <div className="px-6 py-4 border-t border-admin-hairline bg-admin-surfacewhite flex items-center justify-between">
+      {/* Footer Info & Paginasi */}
+      <div className="px-6 py-4 border-t border-admin-hairline bg-admin-surfacewhite flex flex-col sm:flex-row items-center justify-between gap-3">
         <span className="text-xs text-admin-textsecondary font-medium font-tabular">
           Menampilkan{" "}
           <span className="text-admin-textprimary font-bold">
-            {users.length}
+            {users.length === 0 ? 0 : `${startIndex + 1}–${endIndex}`}
           </span>{" "}
           dari{" "}
           <span className="text-admin-textprimary font-bold">{totalCount}</span>{" "}
           pengguna
         </span>
+
+        {totalPages > 1 && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-admin-hairline bg-white text-admin-textprimary hover:bg-admin-warmbg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              Sebelumnya
+            </button>
+
+            <span className="px-2.5 text-xs font-bold text-admin-textprimary font-tabular">
+              Halaman {currentPage} / {totalPages}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-admin-hairline bg-white text-admin-textprimary hover:bg-admin-warmbg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              Selanjutnya
+            </button>
+          </div>
+        )}
       </div>
     </>
   );
