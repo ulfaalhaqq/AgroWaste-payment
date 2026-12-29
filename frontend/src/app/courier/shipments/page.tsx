@@ -17,6 +17,7 @@ import { ShipmentCard } from "@/components/courier/shipments/ShipmentCard";
 import { ShipmentPagination } from "@/components/courier/shipments/ShipmentPagination";
 import { ShipmentTrackingSidebar } from "@/components/courier/shipments/ShipmentTrackingSidebar";
 import { UpdateStatusModal } from "@/components/courier/shipments/UpdateStatusModal";
+import { RejectShipmentModal } from "@/components/courier/shipments/RejectShipmentModal";
 
 const ITEMS_PER_PAGE = 5;
 
@@ -38,6 +39,9 @@ export default function ShipmentsPage() {
     id: string;
     status: string;
   } | null>(null);
+
+  const [pendingRejectId, setPendingRejectId] = useState<string | null>(null);
+  const [isRejecting, setIsRejecting] = useState(false);
 
   const { getProofByKey, updateProofData } = useShipmentProofs();
 
@@ -171,6 +175,29 @@ export default function ShipmentsPage() {
     }
   };
 
+  const handleConfirmReject = async (shipmentId: string) => {
+    setIsRejecting(true);
+    try {
+      const res = await apiFetch(`/logistik/shipments/${shipmentId}/reject`, {
+        method: "POST",
+      });
+      const json = await res.json();
+
+      if (!res.ok || !json?.success) {
+        alert(json?.message || "Gagal menolak tugas.");
+        return;
+      }
+
+      alert(json?.message || "Tugas ditolak dan dialihkan ke kurir lain.");
+      setPendingRejectId(null);
+      await fetchShipments();
+    } catch {
+      alert("Terjadi kesalahan jaringan saat menolak tugas.");
+    } finally {
+      setIsRejecting(false);
+    }
+  };
+
   return (
     <div className="space-y-5 pb-16">
       <div>
@@ -223,7 +250,10 @@ export default function ShipmentsPage() {
                     itemNumber={itemNumber}
                     shipment={shipment}
                     isSelected={selectedShipment?.id === shipment.id}
-                    isUpdating={updatingId === shipment.id}
+                    isUpdating={
+                      updatingId === shipment.id ||
+                      (isRejecting && pendingRejectId === shipment.id)
+                    }
                     proof={getProofByKey(proofKey)}
                     onSelect={() => setSelectedShipment(shipment)}
                     onUpdateProof={(updates) =>
@@ -232,6 +262,7 @@ export default function ShipmentsPage() {
                     onOpenStatusConfirm={(id, status) =>
                       setPendingStatusUpdate({ id, status })
                     }
+                    onOpenRejectConfirm={(id) => setPendingRejectId(id)}
                   />
                 );
               })}
@@ -260,6 +291,14 @@ export default function ShipmentsPage() {
         )}
         onClose={() => setPendingStatusUpdate(null)}
         onConfirm={handleUpdateStatus}
+      />
+
+      {/* Modal Konfirmasi Tolak Tugas */}
+      <RejectShipmentModal
+        pendingRejectId={pendingRejectId}
+        isSubmitting={isRejecting}
+        onClose={() => setPendingRejectId(null)}
+        onConfirm={handleConfirmReject}
       />
     </div>
   );

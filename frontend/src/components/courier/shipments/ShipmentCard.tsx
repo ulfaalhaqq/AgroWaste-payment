@@ -23,6 +23,7 @@ interface ShipmentCardProps {
   onSelect: () => void;
   onUpdateProof: (updates: Partial<ProofItem>) => void;
   onOpenStatusConfirm: (id: string, nextStatus: string) => void;
+  onOpenRejectConfirm?: (id: string) => void;
 }
 
 export function ShipmentCard({
@@ -34,6 +35,7 @@ export function ShipmentCard({
   onSelect,
   onUpdateProof,
   onOpenStatusConfirm,
+  onOpenRejectConfirm,
 }: ShipmentCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -259,17 +261,32 @@ export function ShipmentCard({
 
         <div className="flex items-center gap-1.5 ml-auto">
           {shipment.status === "dijadwalkan" && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenStatusConfirm(shipment.id, "sedang_berjalan");
-              }}
-              disabled={isUpdating}
-              className="px-3 py-1 bg-courier-primary hover:bg-green-800 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer"
-            >
-              Mulai Kirim
-            </button>
+            <>
+              {onOpenRejectConfirm && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenRejectConfirm(shipment.id);
+                  }}
+                  disabled={isUpdating}
+                  className="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                >
+                  Tolak
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenStatusConfirm(shipment.id, "sedang_berjalan");
+                }}
+                disabled={isUpdating}
+                className="px-3 py-1 bg-courier-primary hover:bg-green-800 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+              >
+                Mulai Kirim
+              </button>
+            </>
           )}
           {isOngoingStatus(shipment.status) && (
             <button
