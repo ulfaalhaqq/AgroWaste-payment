@@ -169,7 +169,7 @@ export function AssignCourierModal({
           </button>
           <button
             type="button"
-            disabled={couriers.length === 0}
+            disabled={couriers.length === 0 || !selectedCourierId}
             onClick={onConfirm}
             className={`px-5 py-2.5 text-xs font-bold text-white disabled:bg-admin-textsecondary disabled:cursor-not-allowed rounded-xl transition-colors shadow-md cursor-pointer ${
               isChangeMode

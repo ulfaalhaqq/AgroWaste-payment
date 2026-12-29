@@ -73,17 +73,17 @@ export function LogisticsStatsGrid({
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {stats.map((item) => (
         <div
           key={item.label}
-          className="bg-admin-surfacewhite border border-admin-hairline rounded-2xl px-5 py-4 flex items-center gap-4"
+          className="bg-admin-surfacewhite border border-admin-hairline rounded-xl sm:rounded-2xl px-3.5 py-3 sm:px-5 sm:py-4 flex items-center gap-3 sm:gap-4"
         >
           <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.iconWrap}`}
+            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${item.iconWrap}`}
           >
             <svg
-              className="w-5 h-5"
+              className="w-4 h-4 sm:w-5 sm:h-5"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -94,11 +94,11 @@ export function LogisticsStatsGrid({
           </div>
           <div className="min-w-0">
             <div
-              className={`text-2xl font-bold font-tabular leading-tight ${item.valueCls}`}
+              className={`text-xl sm:text-2xl font-bold font-tabular leading-tight ${item.valueCls}`}
             >
               {loading ? "..." : item.value.toLocaleString("id-ID")}
             </div>
-            <div className="text-xs text-admin-textsecondary font-medium truncate">
+            <div className="text-[11px] sm:text-xs text-admin-textsecondary font-medium truncate">
               {item.label}
             </div>
           </div>

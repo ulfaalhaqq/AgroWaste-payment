@@ -7,11 +7,8 @@ import { CreateCourierModal } from "@/components/admin/users/CreateCourierModal"
 import { LogisticsStatsGrid } from "@/components/admin/logistics/LogisticsStatsGrid";
 import { LogisticsFilterToolbar } from "@/components/admin/logistics/LogisticsFilterToolbar";
 import { LogisticsTable } from "@/components/admin/logistics/LogisticsTable";
-import { AssignCourierModal } from "@/components/admin/logistics/AssignCourierModal";
 import { LogisticsDetailModal } from "@/components/admin/logistics/LogisticsDetailModal";
 import {
-  calculateDistanceKm,
-  type Courier,
   type CourierAssignFilter,
   type Order,
   type Shipment,
@@ -23,7 +20,6 @@ export default function AdminLogistics() {
   const { showToast } = useToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [shipments, setShipments] = useState<Shipment[]>([]);
-  const [couriers, setCouriers] = useState<Courier[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
@@ -32,28 +28,36 @@ export default function AdminLogistics() {
     useState<CourierAssignFilter>("ALL");
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
 
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [isChangeMode, setIsChangeMode] = useState(false);
-  const [selectedCourierId, setSelectedCourierId] = useState("");
   const [detailData, setDetailData] = useState<{
     order: Order;
     shipment?: Shipment;
   } | null>(null);
   const [isCourierModalOpen, setIsCourierModalOpen] = useState(false);
 
+  const isOrderLate = (order: Order) => {
+    if (order.status !== "dikirim") return false;
+    const shippedDate = new Date(order.updated_at);
+    return (Date.now() - shippedDate.getTime()) / (1000 * 60 * 60) > 24;
+  };
+
   const fetchData = async () => {
     setLoading(true);
     try {
       const shipmentsRes = await apiFetch("/admin/shipments");
-      const couriersRes = await apiFetch("/admin/couriers");
 
-      if (shipmentsRes.ok && couriersRes.ok) {
+      if (shipmentsRes.ok) {
         const sJson = await shipmentsRes.json();
-        const cJson = await couriersRes.json();
+        const rawOrders: Order[] = sJson.data.orders ?? [];
 
-        setOrders(sJson.data.orders ?? []);
+        // Kecualikan pesanan "Ambil di Peternakan" (self-pickup / tanpa kurir)
+        const deliveryOrders = rawOrders.filter(
+          (o) =>
+            o.alamat_pengiriman &&
+            !o.alamat_pengiriman.toLowerCase().includes("ambil di peternakan"),
+        );
+
+        setOrders(deliveryOrders);
         setShipments(sJson.data.shipments ?? []);
-        setCouriers(cJson.data ?? []);
       } else {
         showToast("Gagal mengambil data dari server.", "error");
       }
@@ -68,61 +72,12 @@ export default function AdminLogistics() {
     fetchData();
   }, []);
 
-  const handleAssignClick = (order: Order, isChange: boolean) => {
-    setSelectedOrder(order);
-    setIsChangeMode(isChange);
-
-    const sellerLat = order.peternak?.peternak_profile?.lat;
-    const sellerLng = order.peternak?.peternak_profile?.lng;
-
-    const list = couriers.map((c) => ({
-      id: c.id,
-      dist: calculateDistanceKm(sellerLat, sellerLng, c.lat, c.lng),
-    }));
-    list.sort((a, b) => {
-      if (a.dist === null && b.dist === null) return 0;
-      if (a.dist === null) return 1;
-      if (b.dist === null) return -1;
-      return a.dist - b.dist;
-    });
-
-    setSelectedCourierId(list[0]?.id ?? couriers[0]?.id ?? "");
-  };
-
-  const handleConfirmAssign = async () => {
-    if (!selectedOrder || !selectedCourierId) return;
-    try {
-      const res = await apiFetch("/admin/shipments/assign", {
-        method: "POST",
-        body: JSON.stringify({
-          order_id: selectedOrder.id,
-          logistik_profile_id: selectedCourierId,
-        }),
-      });
-
-      const json = await res.json();
-      if (res.ok && json.success) {
-        showToast(
-          isChangeMode
-            ? "Kurir pengiriman berhasil diubah."
-            : "Kurir berhasil ditugaskan ke pesanan.",
-          "success",
-        );
-        setSelectedOrder(null);
-        fetchData();
-      } else {
-        showToast(json.message ?? "Gagal menugaskan kurir.", "error");
-      }
-    } catch {
-      showToast("Gagal terhubung ke server.", "error");
-    }
-  };
-
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
     const filtered = orders.filter((order) => {
       const matchStatus =
         statusFilter === "ALL" ||
+        (statusFilter === "terlambat" && isOrderLate(order)) ||
         (statusFilter === "masalah" &&
           (order.status === "dibatalkan" || order.status === "ditolak")) ||
         order.status === statusFilter;
@@ -164,14 +119,7 @@ export default function AdminLogistics() {
   const masalahCount = orders.filter(
     (o) => o.status === "dibatalkan" || o.status === "ditolak",
   ).length;
-
-  const lateShipmentsCount = orders.filter((o) => {
-    if (o.status !== "dikirim") return false;
-    const shippedDate = new Date(o.updated_at);
-    const timeDiffHours =
-      (Date.now() - shippedDate.getTime()) / (1000 * 60 * 60);
-    return timeDiffHours > 24;
-  }).length;
+  const lateShipmentsCount = orders.filter(isOrderLate).length;
 
   return (
     <div className="space-y-6 animate-fade-in pb-10">
@@ -182,7 +130,7 @@ export default function AdminLogistics() {
             Manajemen Logistik
           </h2>
           <p className="text-sm text-admin-textsecondary">
-            Pantau jadwal pengiriman dan penugasan kurir di lapangan.
+            Pantau jadwal pengiriman dan penugasan kurir otomatis di lapangan.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -231,26 +179,41 @@ export default function AdminLogistics() {
 
       {/* Info Terlambat */}
       {!loading && lateShipmentsCount > 0 && (
-        <div className="flex items-center gap-2 px-4 py-2.5 bg-admin-semred/5 border border-admin-semred/20 rounded-xl text-xs font-semibold text-admin-semred">
-          <svg
-            className="w-4 h-4 flex-shrink-0"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 bg-admin-semred/5 border border-admin-semred/20 rounded-xl text-xs font-semibold text-admin-semred">
+          <div className="flex items-center gap-2">
+            <svg
+              className="w-4 h-4 flex-shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+              />
+            </svg>
+            <span>
+              {lateShipmentsCount} pengiriman sudah berjalan lebih dari 24 jam
+              dan belum selesai.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setStatusFilter(
+                statusFilter === "terlambat" ? "ALL" : "terlambat",
+              )
+            }
+            className="self-start sm:self-auto px-3 py-1 rounded-lg bg-admin-semred text-white text-[11px] font-bold hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
-          {lateShipmentsCount} pengiriman sudah berjalan lebih dari 24 jam dan
-          belum selesai.
+            {statusFilter === "terlambat" ? "Tampilkan Semua" : "Lihat Terlambat"}
+          </button>
         </div>
       )}
 
-      {/* KPI Cards Ceper & Proporsional */}
+      {/* KPI Cards */}
       <LogisticsStatsGrid
         loading={loading}
         totalShipments={orders.length}
@@ -278,23 +241,11 @@ export default function AdminLogistics() {
           shipments={shipments}
           totalCount={orders.length}
           loading={loading}
-          onAssignClick={handleAssignClick}
           onDetailClick={(order, shipment) => setDetailData({ order, shipment })}
         />
       </div>
 
-      {/* Modal Tugaskan / Ubah Kurir */}
-      <AssignCourierModal
-        order={selectedOrder}
-        isChangeMode={isChangeMode}
-        couriers={couriers}
-        selectedCourierId={selectedCourierId}
-        onSelectCourier={setSelectedCourierId}
-        onClose={() => setSelectedOrder(null)}
-        onConfirm={handleConfirmAssign}
-      />
-
-      {/* Modal Detail (untuk status Selesai / Dibatalkan / Ditolak) */}
+      {/* Modal Detail */}
       <LogisticsDetailModal
         data={detailData}
         onClose={() => setDetailData(null)}

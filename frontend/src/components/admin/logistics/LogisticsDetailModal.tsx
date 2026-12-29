@@ -30,20 +30,10 @@ export function LogisticsDetailModal({
   const orderNumber =
     order.order_number ?? "AW-" + order.id.substring(0, 8).toUpperCase();
 
-  const isCancelled =
-    order.status === "dibatalkan" || order.status === "ditolak";
-  const isPickup =
-    !order.alamat_pengiriman ||
-    order.alamat_pengiriman.toLowerCase().includes("ambil di peternakan");
-
   const courierName =
     shipment?.logistik_profile?.company_name ??
     shipment?.logistik_profile?.user?.name ??
-    (isPickup
-      ? "Ambil di Peternakan (Tanpa Kurir)"
-      : isCancelled
-        ? "- (Dibatalkan sebelum penugasan)"
-        : "Belum Ditugaskan");
+    "-";
 
   return createPortal(
     <div

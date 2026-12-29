@@ -85,8 +85,9 @@ export function LogisticsFilterToolbar({
           >
             <option value="ALL">Semua Status</option>
             <option value="menunggu_pembayaran">Menunggu Pembayaran</option>
-            <option value="dikonfirmasi">Menunggu Penugasan</option>
+            <option value="dikonfirmasi">Dikonfirmasi</option>
             <option value="dikirim">Sedang Dikirim</option>
+            <option value="terlambat">Terlambat (&gt; 24 Jam)</option>
             <option value="selesai">Terkirim</option>
             <option value="masalah">Dibatalkan / Ditolak</option>
           </select>
@@ -129,12 +130,12 @@ export function LogisticsFilterToolbar({
             onChange={(e) =>
               onCourierChange(e.target.value as CourierAssignFilter)
             }
-            aria-label="Filter penugasan kurir"
+            aria-label="Filter kurir"
             className="appearance-none h-8 pl-8 pr-7 bg-white hover:bg-gray-50 border border-black/10 rounded-xl text-xs font-semibold text-admin-textprimary focus:outline-none focus:ring-2 focus:ring-admin-primary/10 focus:border-admin-primary/40 cursor-pointer transition-all"
           >
             <option value="ALL">Semua Kurir</option>
-            <option value="assigned">Sudah Ditugaskan</option>
-            <option value="unassigned">Belum Ditugaskan</option>
+            <option value="assigned">Ada Kurir</option>
+            <option value="unassigned">Belum Ada Kurir</option>
           </select>
           <span className="absolute right-2.5 pointer-events-none text-admin-textsecondary">
             <svg

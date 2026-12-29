@@ -68,6 +68,7 @@ export type StatusFilter =
   | "menunggu_pembayaran"
   | "dikonfirmasi"
   | "dikirim"
+  | "terlambat"
   | "selesai"
   | "masalah";
 
@@ -110,7 +111,7 @@ export function getOrderStatusBadge(status: string) {
       };
     case "dikonfirmasi":
       return {
-        text: "Menunggu Penugasan",
+        text: "Dikonfirmasi",
         cls: "bg-admin-semamber/10 text-admin-semamber",
         dot: "bg-admin-semamber",
       };

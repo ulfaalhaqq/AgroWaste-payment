@@ -12,7 +12,6 @@ interface LogisticsTableProps {
   shipments: Shipment[];
   totalCount: number;
   loading: boolean;
-  onAssignClick: (order: Order, isChange: boolean) => void;
   onDetailClick: (order: Order, shipment?: Shipment) => void;
 }
 
@@ -23,7 +22,6 @@ export function LogisticsTable({
   shipments,
   totalCount,
   loading,
-  onAssignClick,
   onDetailClick,
 }: LogisticsTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
@@ -41,16 +39,16 @@ export function LogisticsTable({
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[920px] text-left border-collapse">
+        <table className="w-full min-w-[920px] text-center border-collapse">
           <thead>
             <tr className="border-b border-admin-hairline bg-[#F9F8F6] text-[10px] font-bold text-admin-textsecondary uppercase tracking-wider">
-              <th className="pl-6 pr-3 py-3.5 w-14">No</th>
-              <th className="px-4 py-3.5">Nomor Order</th>
-              <th className="px-4 py-3.5">Tanggal & Waktu</th>
-              <th className="px-4 py-3.5">Pihak Terkait</th>
-              <th className="px-4 py-3.5">Kurir Ditugaskan</th>
-              <th className="px-4 py-3.5">Status</th>
-              <th className="px-6 py-3.5 text-center w-40">Aksi</th>
+              <th className="pl-6 pr-3 py-3.5 w-14 text-center">No</th>
+              <th className="px-4 py-3.5 text-center">Nomor Order</th>
+              <th className="px-4 py-3.5 text-center">Tanggal &amp; Waktu</th>
+              <th className="px-4 py-3.5 text-center">Pihak Terkait</th>
+              <th className="px-4 py-3.5 text-center">Kurir</th>
+              <th className="px-4 py-3.5 text-center">Status</th>
+              <th className="px-6 py-3.5 text-center w-32">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-admin-hairline">
@@ -86,15 +84,16 @@ export function LogisticsTable({
                 const courierName =
                   orderShipment?.logistik_profile?.company_name ??
                   orderShipment?.logistik_profile?.user?.name ??
-                  "Belum Ditugaskan";
+                  "-";
                 const vehiclePlate =
                   orderShipment?.logistik_profile?.vehicle_plate ?? "";
                 const status = getOrderStatusBadge(order.status);
 
-                const isFinalStatus =
-                  order.status === "selesai" ||
-                  order.status === "dibatalkan" ||
-                  order.status === "ditolak";
+                const isLate =
+                  order.status === "dikirim" &&
+                  (Date.now() - new Date(order.updated_at).getTime()) /
+                    (1000 * 60 * 60) >
+                    24;
 
                 const orderDate = new Date(order.created_at).toLocaleDateString(
                   "id-ID",
@@ -119,17 +118,17 @@ export function LogisticsTable({
                     key={order.id}
                     className="hover:bg-admin-warmbg/40 transition-colors group text-xs"
                   >
-                    <td className="pl-6 pr-3 py-3.5 font-bold text-admin-textsecondary font-tabular">
+                    <td className="pl-6 pr-3 py-3.5 text-center font-bold text-admin-textsecondary font-tabular">
                       {rowNumber}
                     </td>
 
-                    <td className="px-4 py-3.5 whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-center whitespace-nowrap">
                       <span className="text-xs font-semibold text-admin-primary font-tabular">
                         {orderNumber}
                       </span>
                     </td>
 
-                    <td className="px-4 py-3.5 whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-center whitespace-nowrap">
                       <div className="font-semibold text-admin-textprimary">
                         {orderDate}
                       </div>
@@ -138,8 +137,8 @@ export function LogisticsTable({
                       </div>
                     </td>
 
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-col gap-1 text-xs font-medium text-admin-textprimary">
+                    <td className="px-4 py-3.5 text-center">
+                      <div className="inline-flex flex-col gap-1 text-xs font-medium text-admin-textprimary text-left">
                         <div className="flex items-center gap-2">
                           <span className="w-4 h-4 bg-admin-semgreen/10 text-admin-semgreen flex items-center justify-center rounded text-[9px] font-bold shrink-0">
                             P
@@ -162,30 +161,13 @@ export function LogisticsTable({
                       </div>
                     </td>
 
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-3.5 text-center">
                       {!hasCourier ? (
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full border border-dashed border-admin-hairline bg-admin-warmbg flex items-center justify-center shrink-0">
-                            <svg
-                              className="w-3.5 h-3.5 text-admin-textsecondary"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-                              />
-                            </svg>
-                          </div>
-                          <span className="text-xs font-medium text-admin-textsecondary italic whitespace-nowrap">
-                            {courierName}
-                          </span>
-                        </div>
+                        <span className="text-sm font-medium text-admin-textsecondary">
+                          -
+                        </span>
                       ) : (
-                        <div className="flex items-center gap-2.5">
+                        <div className="inline-flex items-center gap-2.5 text-left">
                           {orderShipment?.logistik_profile?.user?.avatar_url ? (
                             <img
                               src={
@@ -218,87 +200,50 @@ export function LogisticsTable({
                       )}
                     </td>
 
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${status.cls}`}
-                      >
+                    <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                      <div className="flex flex-col items-center gap-1">
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${status.dot}`}
-                        />
-                        {status.text}
-                      </span>
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${status.cls}`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${status.dot}`}
+                          />
+                          {status.text}
+                        </span>
+                        {isLate && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-admin-semred text-[10px] font-bold">
+                            &gt; 24 jam
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     <td className="px-6 py-3.5 text-center whitespace-nowrap">
-                      {isFinalStatus ? (
-                        <button
-                          type="button"
-                          onClick={() => onDetailClick(order, orderShipment)}
-                          className="px-3 py-1.5 text-[11px] font-bold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-xl transition-all border border-gray-200 cursor-pointer inline-flex items-center gap-1.5"
+                      <button
+                        type="button"
+                        onClick={() => onDetailClick(order, orderShipment)}
+                        className="px-3 py-1.5 text-[11px] font-bold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-xl transition-all border border-gray-200 cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <svg
+                          className="w-3.5 h-3.5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          viewBox="0 0 24 24"
                         >
-                          <svg
-                            className="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                            />
-                          </svg>
-                          Detail
-                        </button>
-                      ) : hasCourier ? (
-                        <button
-                          type="button"
-                          onClick={() => onAssignClick(order, true)}
-                          className="px-3 py-1.5 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all border border-blue-200 cursor-pointer inline-flex items-center gap-1.5"
-                        >
-                          <svg
-                            className="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-                            />
-                          </svg>
-                          Ubah Kurir
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => onAssignClick(order, false)}
-                          className="px-3 py-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-all border border-emerald-200 cursor-pointer inline-flex items-center gap-1.5"
-                        >
-                          <svg
-                            className="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M12 4v16m8-8H4"
-                            />
-                          </svg>
-                          Tugaskan Kurir
-                        </button>
-                      )}
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                          />
+                        </svg>
+                        Detail
+                      </button>
                     </td>
                   </tr>
                 );
