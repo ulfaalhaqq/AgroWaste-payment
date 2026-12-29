@@ -282,7 +282,7 @@ export function ShipmentCard({
                   onOpenStatusConfirm(shipment.id, "sedang_berjalan");
                 }}
                 disabled={isUpdating}
-                className="px-3 py-1 bg-courier-primary hover:bg-green-800 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                className="px-3 py-1 bg-courier-primary hover:opacity-90 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
               >
                 Mulai Kirim
               </button>
@@ -296,7 +296,7 @@ export function ShipmentCard({
                 onOpenStatusConfirm(shipment.id, "selesai");
               }}
               disabled={isUpdating}
-              className="px-3 py-1 bg-courier-primary hover:bg-green-800 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer"
+              className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
             >
               Konfirmasi Sampai
             </button>

@@ -39,13 +39,18 @@ export function UpdateStatusModal({
           {isStartingDelivery ? "Mulai Pengantaran" : "Pengantaran Selesai"}
         </h3>
         <p className="text-xs text-courier-textsecondary leading-relaxed">
-          Beri catatan pelacakan tambahan (misal: &quot;Barang sudah dimuat di
-          pickup&quot; atau &quot;Diterima oleh Bpk. Ahmad di kebun&quot;).
+          {isStartingDelivery
+            ? 'Beri catatan pelacakan tambahan saat mulai berangkat (misal: "Barang sudah dimuat di pickup").'
+            : 'Beri catatan serah terima pesanan (misal: "Diterima oleh Bpk. Ahmad di kebun").'}
         </p>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Catatan tambahan (opsional)..."
+          placeholder={
+            isStartingDelivery
+              ? "Contoh: Barang sudah dimuat di pickup (opsional)..."
+              : "Contoh: Diterima langsung oleh pembeli (opsional)..."
+          }
           rows={3}
           className="w-full px-3.5 py-2.5 bg-courier-warmbg border border-courier-hairline rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-courier-primary resize-none text-courier-textprimary"
         />
@@ -61,9 +66,17 @@ export function UpdateStatusModal({
             type="button"
             onClick={handleConfirm}
             disabled={isSubmitting}
-            className="flex-1 px-4 py-2.5 bg-courier-primary hover:bg-green-800 text-white rounded-xl text-xs font-bold transition-colors shadow-md shadow-courier-primary/20 disabled:opacity-50"
+            className={`flex-1 px-4 py-2.5 text-white rounded-xl text-xs font-bold transition-colors shadow-md disabled:opacity-50 ${
+              isStartingDelivery
+                ? "bg-courier-primary hover:opacity-90 shadow-courier-primary/20"
+                : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
+            }`}
           >
-            {isSubmitting ? "Memproses..." : "Konfirmasi"}
+            {isSubmitting
+              ? "Memproses..."
+              : isStartingDelivery
+                ? "Mulai Kirim"
+                : "Konfirmasi Sampai"}
           </button>
         </div>
       </div>
