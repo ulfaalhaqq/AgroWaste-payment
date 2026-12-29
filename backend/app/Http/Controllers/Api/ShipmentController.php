@@ -34,4 +34,22 @@ class ShipmentController extends Controller
             'data'    => $shipment
         ], 200);
     }
+
+    public function reject(string $id): JsonResponse
+    {
+        try {
+            $result = $this->shipmentService->rejectShipment($id);
+
+            return response()->json([
+                'success' => true,
+                'message' => $result['message'],
+                'data'    => $result['shipment'],
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
 }

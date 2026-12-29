@@ -60,7 +60,8 @@ class ShipmentService
                     $ord->update(['status' => 'dikirim']);
                 }
             } else if (!$shipment->logistik_profile_id) {
-                $closestCourier = self::findClosestCourierForOrder($ord);
+                $rejectedIds = is_array($shipment->rejected_courier_ids) ? $shipment->rejected_courier_ids : [];
+                $closestCourier = self::findClosestCourierForOrder($ord, $rejectedIds);
                 if ($closestCourier) {
                     $shipment->update(['logistik_profile_id' => $closestCourier->id]);
                     if ($ord->status === 'dikonfirmasi') {
@@ -106,7 +107,7 @@ class ShipmentService
         $shipment->update([
             'status'               => $data['status'],
             'tracking_notes'       => $data['tracking_notes'] ?? $shipment->tracking_notes,
-            'logistik_profile_id' => $logistikProfileId ?? $shipment->logistik_profile_id,
+            'logistik_profile_id'  => $logistikProfileId ?? $shipment->logistik_profile_id,
         ]);
 
         if ($shipment->order) {
@@ -128,26 +129,83 @@ class ShipmentService
     }
 
     /**
-     * Cari kurir logistik terdekat berdasarkan koordinat GPS.
-     * Kurir yang belum mengisi lokasi (lat/lng kosong) ATAU sedang
-     * disuspend TIDAK PERNAH dipilih otomatis — mereka harus melengkapi
-     * profil / diaktifkan kembali dulu sebelum bisa menerima tugas.
+     * Kurir menolak tugas -> otomatis alihkan ke kurir aktif terdekat berikutnya.
      */
-    public static function findClosestCourierForOrder($order)
+    public function rejectShipment(string $shipmentId): array
     {
-        // Hanya kurir dengan lokasi terisi DAN akun tidak disuspend
-        $couriers = \App\Models\LogistikProfile::with('user')
+        $user = Auth::user();
+        $courierProfile = $user?->logistikProfile;
+
+        if (!$courierProfile) {
+            throw new \Exception('Profil kurir tidak ditemukan.');
+        }
+
+        $shipment = Shipment::with('order.peternak.peternakProfile')->findOrFail($shipmentId);
+
+        if ((string) $shipment->logistik_profile_id !== (string) $courierProfile->id) {
+            throw new \Exception('Anda tidak berhak menolak pengiriman ini.');
+        }
+
+        if ($shipment->status !== 'dijadwalkan') {
+            throw new \Exception('Pengiriman hanya dapat ditolak saat status masih dijadwalkan.');
+        }
+
+        // Catat kurir ini ke daftar penolak
+        $rejectedIds = is_array($shipment->rejected_courier_ids) ? $shipment->rejected_courier_ids : [];
+        if (!in_array((string) $courierProfile->id, $rejectedIds, true)) {
+            $rejectedIds[] = (string) $courierProfile->id;
+        }
+
+        // Cari kurir terdekat berikutnya yang belum menolak
+        $nextCourier = self::findClosestCourierForOrder($shipment->order, $rejectedIds);
+
+        if ($nextCourier) {
+            $shipment->update([
+                'logistik_profile_id'  => $nextCourier->id,
+                'rejected_courier_ids' => $rejectedIds,
+                'status'               => 'dijadwalkan',
+            ]);
+
+            return [
+                'message'  => 'Tugas ditolak dan otomatis dialihkan ke kurir terdekat berikutnya.',
+                'shipment' => $shipment->fresh(),
+            ];
+        }
+
+        // Fallback: semua kurir sudah menolak -> kembalikan ke antrean admin
+        $shipment->update([
+            'logistik_profile_id'  => null,
+            'rejected_courier_ids' => $rejectedIds,
+        ]);
+
+        return [
+            'message'  => 'Tugas ditolak. Tidak ada kurir lain tersedia, pesanan dikembalikan ke admin.',
+            'shipment' => $shipment->fresh(),
+        ];
+    }
+
+    /**
+     * Cari kurir logistik terdekat berdasarkan koordinat GPS.
+     * Kurir yang belum mengisi lokasi (lat/lng kosong), sedang
+     * disuspend, ATAU sudah menolak pesanan ini TIDAK dipilih.
+     */
+    public static function findClosestCourierForOrder($order, array $excludeCourierIds = [])
+    {
+        // Hanya kurir dengan lokasi terisi, akun tidak disuspend, dan belum menolak
+        $query = \App\Models\LogistikProfile::with('user')
             ->whereNotNull('lat')
             ->whereNotNull('lng')
             ->whereHas('user', function ($q) {
                 $q->where('is_suspended', false);
-            })
-            ->get();
+            });
+
+        if (!empty($excludeCourierIds)) {
+            $query->whereNotIn('id', $excludeCourierIds);
+        }
+
+        $couriers = $query->get();
 
         if ($couriers->isEmpty()) {
-            // Tidak ada kurir yang memenuhi syarat — biarkan order tanpa
-            // kurir (logistik_profile_id null), admin perlu menugaskan
-            // manual setelah ada kurir yang valid.
             return null;
         }
 
@@ -155,8 +213,6 @@ class ShipmentService
         $sellerLng = $order->peternak?->peternakProfile?->lng ?? null;
 
         if (is_null($sellerLat) || is_null($sellerLng)) {
-            // Lokasi peternak juga belum ada — tidak bisa hitung jarak
-            // sama sekali, serahkan ke admin untuk menugaskan manual.
             return null;
         }
 

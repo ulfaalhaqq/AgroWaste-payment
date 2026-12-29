@@ -17,6 +17,7 @@ class Shipment extends Model
     protected $fillable = [
         'order_id',
         'logistik_profile_id',
+        'rejected_courier_ids',
         'status',
         'tracking_notes',
         'cod_deposit_status',
@@ -26,6 +27,7 @@ class Shipment extends Model
     ];
 
     protected $casts = [
+        'rejected_courier_ids' => 'array',
         'cod_deadline' => 'datetime',
         'cod_warned_at' => 'datetime',
     ];

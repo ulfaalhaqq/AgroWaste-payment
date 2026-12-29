@@ -239,7 +239,7 @@ class OrderService
         if (($status === 'dikonfirmasi' || $status === 'dikirim') && $order->metode_pengiriman === 'logistik') {
             $shipment = \App\Models\Shipment::where('order_id', $order->id)->first();
             if (!$shipment) {
-                $courierProfile = \App\Models\LogistikProfile::first();
+                $courierProfile = $this->findNearestCourier($order);
                 if ($courierProfile) {
                     \App\Models\Shipment::create([
                         'id' => \Illuminate\Support\Str::uuid()->toString(),
@@ -305,5 +305,52 @@ class OrderService
         );
 
         return $order;
+    }
+
+    /**
+     * Cari kurir aktif terdekat dari lokasi peternak (rumus Haversine).
+     * Fallback ke kurir pertama jika koordinat GPS peternak/kurir belum lengkap.
+     */
+    private function findNearestCourier(Order $order): ?\App\Models\LogistikProfile
+    {
+        $order->loadMissing('peternak.peternakProfile');
+        $seller = $order->peternak?->peternakProfile;
+
+        if ($seller && $seller->lat !== null && $seller->lng !== null) {
+            $couriers = \App\Models\LogistikProfile::whereNotNull('lat')
+                ->whereNotNull('lng')
+                ->get();
+
+            if ($couriers->isNotEmpty()) {
+                return $couriers->sortBy(function ($courier) use ($seller) {
+                    return $this->haversineKm(
+                        (float) $seller->lat,
+                        (float) $seller->lng,
+                        (float) $courier->lat,
+                        (float) $courier->lng
+                    );
+                })->first();
+            }
+        }
+
+        return \App\Models\LogistikProfile::first();
+    }
+
+    /**
+     * Hitung jarak antar dua titik koordinat dalam kilometer.
+     */
+    private function haversineKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadiusKm = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+            * sin($dLng / 2) * sin($dLng / 2);
+
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return $earthRadiusKm * $c;
     }
 }

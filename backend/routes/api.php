@@ -124,6 +124,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('role:logistik')->prefix('logistik')->group(function () {
             Route::get('/shipments', [\App\Http\Controllers\Api\ShipmentController::class, 'index']);
             Route::put('/shipments/{id}/status', [\App\Http\Controllers\Api\ShipmentController::class, 'updateStatus']);
+            Route::post('/shipments/{id}/reject', [\App\Http\Controllers\Api\ShipmentController::class, 'reject']);
             Route::post('/shipments/{shipmentId}/cod-proof', [\App\Http\Controllers\Api\WalletController::class, 'uploadCodProof']);
         });
 
