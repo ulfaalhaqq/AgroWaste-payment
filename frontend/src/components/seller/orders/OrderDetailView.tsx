@@ -89,7 +89,10 @@ export function OrderDetailView({
                 </h2>
                 {order.status === "menunggu_pembayaran" && !canProcess && (
                   <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-50 border border-orange-200 text-orange-700 rounded-xl text-xs font-bold">
-                    Menunggu pembayaran dari pembeli sebelum dapat dikonfirmasi
+                    {order.metode_pembayaran === "manual" &&
+                    order.payment?.proof
+                      ? "Bukti transfer sudah diunggah — menunggu verifikasi Admin"
+                      : "Menunggu pembayaran dari pembeli sebelum dapat dikonfirmasi"}
                   </div>
                 )}
                 {canProcess && (

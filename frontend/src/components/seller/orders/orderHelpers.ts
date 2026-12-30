@@ -25,7 +25,8 @@ export interface Order {
 
 export const TAB_MAP: Record<string, string[]> = {
   Semua: [],
-  Menunggu: ["menunggu_pembayaran", "menunggu_konfirmasi"],
+  "Menunggu Pembayaran": ["menunggu_pembayaran"],
+  "Menunggu Konfirmasi": ["menunggu_konfirmasi"],
   Dikonfirmasi: ["dikonfirmasi"],
   Dikirim: ["dikirim", "dalam_pengiriman"],
   Selesai: ["selesai"],
@@ -35,7 +36,8 @@ export const TAB_MAP: Record<string, string[]> = {
 
 export const STATUS_FILTER_OPTIONS = [
   { value: "Semua", label: "Semua Status" },
-  { value: "Menunggu", label: "Menunggu" },
+  { value: "Menunggu Pembayaran", label: "Menunggu Pembayaran" },
+  { value: "Menunggu Konfirmasi", label: "Menunggu Konfirmasi" },
   { value: "Dikonfirmasi", label: "Dikonfirmasi" },
   { value: "Dikirim", label: "Dikirim" },
   { value: "Selesai", label: "Selesai" },
@@ -72,10 +74,9 @@ export function formatDate(d: string) {
 export function canSellerProcessOrder(order: Order): boolean {
   if (order.status === "menunggu_konfirmasi") return true;
   if (order.status === "menunggu_pembayaran") {
-    const isCod = order.metode_pembayaran === "cod";
-    const hasManualProof =
-      order.metode_pembayaran === "manual" && Boolean(order.payment?.proof);
-    return isCod || hasManualProof;
+    // Hanya COD yang boleh langsung diproses penjual saat menunggu_pembayaran.
+    // Transfer manual wajib menunggu verifikasi Admin (status berubah ke menunggu_konfirmasi).
+    return order.metode_pembayaran === "cod";
   }
   return false;
 }
